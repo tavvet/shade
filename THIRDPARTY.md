@@ -11,9 +11,9 @@ permission notice.
 - **Repository:** https://github.com/migueldeicaza/SwiftTerm
 - **Distribution:** Swift Package Manager dependency on a
   [rebase-tracked fork](https://github.com/tavvet/SwiftTerm), based on upstream
-  `v1.99.4` and published on branch `shade/update-1.99.4-r2`. Shade pins
-  revision `970e9cb535ecec4d99f5bd8124cbebbd16f4adfc`, preserved by tag
-  `shade-pin-2026-11-30-r2`. The fork carries six approved patches.
+  `v1.99.4` and published on branch `shade/update-1.99.4-r3`. Shade pins
+  revision `99adeba7e11fb6d47da2cf181a1b06fc4e50176d`, preserved by tag
+  `shade-pin-2026-11-30-r3`. The fork carries six approved patches.
 - **Modifications:**
   - Blend a configurable color into highlighted link cell backgrounds at 35%.
     Shade configures the underline separately through upstream `linkUnderlineColor`.

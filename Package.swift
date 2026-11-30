@@ -6,8 +6,8 @@ let package = Package(
     platforms: [.macOS(.v13)],
     dependencies: [
         // SwiftTerm v1.99.4 with Shade's feature and compatibility patches.
-        // Preserved by shade-pin-2026-11-30-r2. See docs/swiftterm-fork-migration.md.
-        .package(url: "https://github.com/tavvet/SwiftTerm", revision: "970e9cb535ecec4d99f5bd8124cbebbd16f4adfc"),
+        // Preserved by shade-pin-2026-11-30-r3. See docs/swiftterm-fork-migration.md.
+        .package(url: "https://github.com/tavvet/SwiftTerm", revision: "99adeba7e11fb6d47da2cf181a1b06fc4e50176d"),
         .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.4.0"),
     ],
     targets: [

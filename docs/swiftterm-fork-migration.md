@@ -4,17 +4,17 @@
 
 Shade uses upstream `v1.99.4` (`b30669619244453a66b14a6b10ec859e3016d6fd`)
 with six approved patches. `Package.swift` and `Package.resolved` pin the
-published revision `970e9cb535ecec4d99f5bd8124cbebbd16f4adfc` on
-`shade/update-1.99.4-r2`, preserved by tag `shade-pin-2026-11-30-r2`.
+published revision `99adeba7e11fb6d47da2cf181a1b06fc4e50176d` on
+`shade/update-1.99.4-r3`, preserved by tag `shade-pin-2026-11-30-r3`.
 
 | Commit | Patch |
 |---|---|
-| `2263541` | Atomic keyboard selection, including pending wrap at the right margin |
-| `a1328f5` | Local clear that preserves input and parser state |
-| `8873657` | Copied parser-time OSC geometry, generation and timestamps |
-| `1f8ccbd` | Link cell-background tint |
-| `671a0df` | Swift 6.2 compilation of Powerline flame paths |
-| `970e9cb` | Trusted local-directory fallback for checked links |
+| `4e23c70` | Atomic keyboard selection, including active rectangular selections and pending wrap |
+| `e71927f` | Local clear that preserves input and parser state |
+| `73a8e37` | Copied parser-time OSC geometry, generation and timestamps |
+| `900aaf7` | Link cell-background tint |
+| `dfb827a` | Swift 6.2 compilation of Powerline flame paths |
+| `99adeba` | Trusted local-directory fallback for checked links |
 
 The previous pin was `1e0a29a3579917b029e02a0e07ace99674b9cd63` on
 `shade/update-1.99.3`. See the [1.99.3 migration audit](swiftterm-1.99.3-update.md)
@@ -27,6 +27,8 @@ Shell integration, prompt history, command timing, notifications, preferences
 and shortcut routing are implemented in Shade. SwiftTerm checks the link
 and gives the delegate its absolute URL. Shade reveals approved local file
 targets in Finder and opens other approved URLs through the system handler.
+Shade uses `duplicatePrimaryDescriptor()` for foreground process group queries
+and closes each descriptor after the query.
 
 ## Patch inventory
 
