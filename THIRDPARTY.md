@@ -11,14 +11,12 @@ permission notice.
 - **Repository:** https://github.com/migueldeicaza/SwiftTerm
 - **Distribution:** Swift Package Manager dependency on a
   [rebase-tracked fork](https://github.com/tavvet/SwiftTerm), based on upstream
-  `v1.99.1` and published on branch `shade/update-1.99.1`. Shade pins revision
-  `850f6469329bada193981efa8a7e6ccd3920792e`, preserved by tag
-  `shade-pin-2026-10-23-r2`. The fork carries four approved feature patches
-  and a follow-up link-background rendering fix.
+  `v1.99.4` and published on branch `shade/update-1.99.4`. Shade pins revision
+  `4cdbcd7cf34a3cbee2325c97b246bd80904e5df6`, preserved by tag
+  `shade-pin-2026-11-30`. The fork carries four approved patches.
 - **Modifications:**
-  - Preserved configurable link underline color and a 35% cell-background tint
-    through `linkHighlightColor`, without replacing the cell's foreground color.
-    `nil` preserves upstream rendering.
+  - Blend a configurable color into highlighted link cell backgrounds at 35%.
+    Shade configures the underline separately through upstream `linkUnderlineColor`.
   - Added atomic keyboard-selection commands that anchor at the live cursor
     and return copied selection coordinates.
   - Added a local clear-previous-output command that preserves pending input,

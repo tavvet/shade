@@ -1,4 +1,5 @@
 import AppKit
+import SwiftTerm
 
 /// Resolves terminal link text into an explicit system action. Resolution is
 /// pure and testable; only `open` touches NSWorkspace.
@@ -40,13 +41,13 @@ enum TerminalLinkOpener {
     }
 
     @MainActor
-    static func open(_ rawLink: String, cwd: String) {
-        guard let target = resolve(rawLink, cwd: cwd) else { return }
+    static func open(_ request: TerminalLinkRequest, cwd: String) {
+        guard let target = resolve(request.link, cwd: cwd) else { return }
         switch target {
         case .reveal(let url):
             NSWorkspace.shared.activateFileViewerSelecting([url])
-        case .open(let url):
-            NSWorkspace.shared.open(url)
+        case .open:
+            request.openDefault()
         }
     }
 }

@@ -218,12 +218,10 @@ final class TerminalPromptHistoryTests: XCTestCase {
         process.onPromptMark = { event in
             _ = history.record(event: event, currentState: view.terminalInputStateSnapshot()!)
         }
-        let bytes = Array((
-            "\u{1B}]133;C\u{07}result\r\n\u{1B}]133;D;0\u{07}"
-                + "\u{1B}[?1049hfull screen"
-        ).utf8)
+        let stream = "\u{1B}]133;C\u{07}result\r\n\u{1B}]133;D;0\u{07}"
+            + "\u{1B}[?1049hfull screen"
 
-        view.dataReceived(slice: bytes[...])
+        view.feed(text: stream)
         waitForCondition { history.marks.count == 2 }
 
         XCTAssertTrue(view.terminalInputStateSnapshot()!.isAlternateBuffer)
@@ -239,8 +237,8 @@ final class TerminalPromptHistoryTests: XCTestCase {
         let view = try XCTUnwrap(session.view as? ActivityTerminalView)
         view.setFrameSize(NSSize(width: 640, height: 480))
         let columns = view.terminalDimensions.cols
-        let mark = Array("\u{1B}]133;A\u{07}".utf8)
-        view.dataReceived(slice: mark[...])
+        let mark = "\u{1B}]133;A\u{07}"
+        view.feed(text: mark)
         waitForCondition { session.promptMarks.count == 1 }
         XCTAssertEqual(session.promptMarks.count, 1)
 
@@ -253,7 +251,7 @@ final class TerminalPromptHistoryTests: XCTestCase {
 
         XCTAssertEqual(view.terminalDimensions.cols, columns)
         XCTAssertTrue(session.promptMarks.isEmpty)
-        view.dataReceived(slice: mark[...])
+        view.feed(text: mark)
         waitForCondition { session.promptMarks.count == 1 }
         XCTAssertEqual(session.promptMarks.count, 1)
     }

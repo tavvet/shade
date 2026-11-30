@@ -24,7 +24,7 @@ final class TerminalProcessController: NSObject {
     let shellName: String
 
     var onExit: (() -> Void)?
-    var onOpenLink: ((String) -> Void)?
+    var onOpenLink: (@MainActor (TerminalLinkRequest) -> Void)?
     var onActivity: (() -> Void)?
     var onBell: (() -> Bool)?
     var onPromptMark: ((TerminalOscEvent) -> Void)?
@@ -83,8 +83,8 @@ final class TerminalProcessController: NSObject {
 
         view.processDelegate = self
         view.terminalDelegate = delegateProxy
-        delegateProxy.onOpenLink = { [weak self] link in
-            MainActor.assumeIsolated { self?.onOpenLink?(link) }
+        delegateProxy.onOpenLink = { [weak self] request in
+            self?.onOpenLink?(request)
         }
         delegateProxy.onBell = { [weak self] in
             MainActor.assumeIsolated { self?.onBell?() ?? false }

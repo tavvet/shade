@@ -86,9 +86,8 @@ final class TerminalClipboardTests: XCTestCase {
         stream += "\u{1B}]133;C\u{07}first output\r\nsecond output\r\n\u{1B}]133;D;0\u{07}"
         for line in 0..<80 { stream += "\u{1B}]133;A\u{07}$ \u{1B}]133;B\u{07}\u{1B}]133;C\u{07}row \(line)\r\n" }
         stream += "\u{1B}]133;A\u{07}$ "
-        let bytes = Array(stream.utf8)
 
-        view.dataReceived(slice: bytes[...])
+        view.feed(text: stream)
         waitForCondition { session.promptMarks.filter { $0.kind == .promptStart }.count == 82 }
 
         XCTAssertTrue(session.copyLastCommandOutput(to: pasteboard))

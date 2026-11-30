@@ -4,6 +4,20 @@ import XCTest
 
 final class TerminalDelegateProxyTests: XCTestCase {
     @MainActor
+    func testLinkDelegatePreservesTheRelativePath() {
+        let proxy = TerminalDelegateProxy(forward: nil)
+        var link: String?
+        proxy.onOpenLink = { link = $0.link }
+
+        proxy.requestOpenLink(
+            source: ActivityTerminalView(frame: .zero),
+            request: TerminalLinkRequest(link: "Sources/main.swift", params: [:], isExplicit: false)
+        )
+
+        XCTAssertEqual(link, "Sources/main.swift")
+    }
+
+    @MainActor
     func testExplicitShadeInputNotifiesRespawnPolicy() {
         let view = ActivityTerminalView(frame: .zero)
         var inputCount = 0
@@ -20,7 +34,7 @@ final class TerminalDelegateProxyTests: XCTestCase {
         let proxy = TerminalDelegateProxy(forward: forward)
         proxy.onBell = { true }
 
-        proxy.bell(source: ActivityTerminalView(frame: .zero))
+        proxy.bell(source: ActivityTerminalView(frame: .zero), style: .sound)
 
         XCTAssertEqual(forward.bellCount, 0)
     }
@@ -31,7 +45,7 @@ final class TerminalDelegateProxyTests: XCTestCase {
         let proxy = TerminalDelegateProxy(forward: forward)
         proxy.onBell = { false }
 
-        proxy.bell(source: ActivityTerminalView(frame: .zero))
+        proxy.bell(source: ActivityTerminalView(frame: .zero), style: .sound)
 
         XCTAssertEqual(forward.bellCount, 1)
     }

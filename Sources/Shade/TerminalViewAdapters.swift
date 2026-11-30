@@ -2,18 +2,13 @@ import AppKit
 import SwiftTerm
 import ShadeCore
 
-/// Sits between `LocalProcessTerminalView` and SwiftTerm so Shade can intercept
-/// link activation and bell events while forwarding the rest unchanged.
-/// SwiftTerm's protocol-extension default opens every link as a URL, which
-/// fails for bare file paths. A subclass method cannot replace that default
-/// because witness-table dispatch still selects the original conformance, so
-/// the delegate must be wrapped instead.
-///
-/// SwiftTerm delivers view delegate callbacks on the main actor.
+/// Handles Shade's link, resize and bell actions around SwiftTerm's local
+/// process delegate. Link requests preserve the original path for resolution
+/// against the shell's working directory.
 @MainActor
 final class TerminalDelegateProxy: NSObject, TerminalViewDelegate {
     weak var forward: TerminalViewDelegate?
-    var onOpenLink: ((String) -> Void)?
+    var onOpenLink: (@MainActor (TerminalLinkRequest) -> Void)?
     var onSizeChanged: ((Int) -> Void)?
     /// Return true when Shade handled the bell and the default audible bell
     /// should be suppressed.
@@ -23,8 +18,8 @@ final class TerminalDelegateProxy: NSObject, TerminalViewDelegate {
         self.forward = forward
     }
 
-    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
-        onOpenLink?(link)
+    func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
+        onOpenLink?(request)
     }
 
     func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
@@ -104,8 +99,7 @@ final class ActivityTerminalView: LocalProcessTerminalView {
             activity.signal()
         }
         // OSC events keep one call each: their order and payloads matter.
-        oscObservation = observeOscEvents { event in
-            guard event.code == 133 else { return }
+        oscObservation = observeOscEvents(codes: [133]) { event in
             DispatchQueue.main.async { reportOSC(event) }
         }
     }
