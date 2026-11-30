@@ -25,8 +25,8 @@ struct TabBarView: View {
     var onRename: (Int, String) -> Void
     var onEditEnd: () -> Void
 
-    @State private var contentWidth: CGFloat = 0
-    @State private var viewportWidth: CGFloat = 0
+    @SwiftUIState private var contentWidth: CGFloat = 0
+    @SwiftUIState private var viewportWidth: CGFloat = 0
 
     private var needsHorizontalScrolling: Bool {
         TabBarLayout.needsHorizontalScrolling(

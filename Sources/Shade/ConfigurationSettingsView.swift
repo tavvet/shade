@@ -4,9 +4,9 @@ import ShadeCore
 
 struct ConfigurationSettingsView: View {
     @ObservedObject var configuration: ConfigurationStore
-    @State private var confirmation: FolderConfirmation?
-    @State private var operationError: String?
-    @State private var isWorking = false
+    @SwiftUIState private var confirmation: FolderConfirmation?
+    @SwiftUIState private var operationError: String?
+    @SwiftUIState private var isWorking = false
 
     var body: some View {
         Form {

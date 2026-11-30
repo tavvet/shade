@@ -96,10 +96,11 @@ swift test --build-system native -c release # verify optimized code too
 make test-build # app resources, signing and packaging regression checks
 ```
 
-Shade's deployment target is macOS 13+. Building requires Xcode 26+ (Swift 6.2+)
-on a macOS version supported by that Xcode; Xcode 26 requires macOS 15.6+
-and newer Xcode releases can require newer hosts (see
-[Apple's compatibility table](https://developer.apple.com/xcode/system-requirements)).
+Shade's deployment target is macOS 13+. Use Xcode or standalone Command Line
+Tools with Swift 6.2 or newer to build the app. See
+[Apple's compatibility table](https://developer.apple.com/xcode/system-requirements)
+for the macOS requirement of your toolchain. The unit test commands above use
+the XCTest support in full Xcode.
 The build ad-hoc codesigns the bundle so the OS can prompt cleanly for any
 future entitlements / permissions. To sign with a real Developer ID for
 distribution: `DEVELOPER_ID="Developer ID Application: Name (TEAMID)"

@@ -9,8 +9,8 @@ struct SSHConnectionPickerView: View {
     let onDismiss: () -> Void
     let onManage: () -> Void
 
-    @State private var query = ""
-    @State private var selectedID: UUID?
+    @SwiftUIState private var query = ""
+    @SwiftUIState private var selectedID: UUID?
     @FocusState private var searchIsFocused: Bool
 
     private var matches: [SSHProfile] {

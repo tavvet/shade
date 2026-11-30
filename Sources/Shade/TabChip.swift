@@ -15,9 +15,9 @@ struct TabChip: View {
     let onRename: (String) -> Void
     let onEditEnd: () -> Void
 
-    @State private var hovering = false
-    @State private var editing = false
-    @State private var draft = ""
+    @SwiftUIState private var hovering = false
+    @SwiftUIState private var editing = false
+    @SwiftUIState private var draft = ""
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
