@@ -3,12 +3,12 @@ import SwiftTerm
 import ShadeCore
 
 /// Handles Shade's link, resize and bell actions around SwiftTerm's local
-/// process delegate. Link requests preserve the original path for resolution
-/// against the shell's working directory.
+/// process delegate. SwiftTerm's default link-request handler checks targets
+/// before passing their absolute URLs to this delegate.
 @MainActor
 final class TerminalDelegateProxy: NSObject, TerminalViewDelegate {
     weak var forward: TerminalViewDelegate?
-    var onOpenLink: (@MainActor (TerminalLinkRequest) -> Void)?
+    var onOpenLink: ((String) -> Void)?
     var onSizeChanged: ((Int) -> Void)?
     /// Return true when Shade handled the bell and the default audible bell
     /// should be suppressed.
@@ -18,8 +18,8 @@ final class TerminalDelegateProxy: NSObject, TerminalViewDelegate {
         self.forward = forward
     }
 
-    func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
-        onOpenLink?(request)
+    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
+        onOpenLink?(link)
     }
 
     func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {

@@ -5,10 +5,9 @@ let package = Package(
     name: "Shade",
     platforms: [.macOS(.v13)],
     dependencies: [
-        // Fork of migueldeicaza/SwiftTerm carrying four approved patches on
-        // upstream v1.99.4. Tag shade-pin-2026-11-30 preserves this revision.
-        // See docs/swiftterm-fork-migration.md.
-        .package(url: "https://github.com/tavvet/SwiftTerm", revision: "4cdbcd7cf34a3cbee2325c97b246bd80904e5df6"),
+        // SwiftTerm v1.99.4 with Shade's feature and compatibility patches.
+        // Preserved by shade-pin-2026-11-30-r2. See docs/swiftterm-fork-migration.md.
+        .package(url: "https://github.com/tavvet/SwiftTerm", revision: "970e9cb535ecec4d99f5bd8124cbebbd16f4adfc"),
         .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.4.0"),
     ],
     targets: [

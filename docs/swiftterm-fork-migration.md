@@ -3,28 +3,30 @@
 ## Current state
 
 Shade uses upstream `v1.99.4` (`b30669619244453a66b14a6b10ec859e3016d6fd`)
-with four approved patches. `Package.swift` and `Package.resolved` pin the
-published revision `4cdbcd7cf34a3cbee2325c97b246bd80904e5df6` on
-`shade/update-1.99.4`, preserved by tag `shade-pin-2026-11-30`.
+with six approved patches. `Package.swift` and `Package.resolved` pin the
+published revision `970e9cb535ecec4d99f5bd8124cbebbd16f4adfc` on
+`shade/update-1.99.4-r2`, preserved by tag `shade-pin-2026-11-30-r2`.
 
 | Commit | Patch |
 |---|---|
-| `c557f2d` | Atomic keyboard selection |
-| `ccc1102` | Local clear that preserves input and parser state |
-| `602c897` | Copied parser-time OSC geometry, generation and timestamps |
-| `4cdbcd7` | Link cell-background tint |
+| `2263541` | Atomic keyboard selection, including pending wrap at the right margin |
+| `a1328f5` | Local clear that preserves input and parser state |
+| `8873657` | Copied parser-time OSC geometry, generation and timestamps |
+| `1f8ccbd` | Link cell-background tint |
+| `671a0df` | Swift 6.2 compilation of Powerline flame paths |
+| `970e9cb` | Trusted local-directory fallback for checked links |
 
-The prior `v1.99.1` pin was `850f6469329bada193981efa8a7e6ccd3920792e`,
-preserved by `shade-pin-2026-10-23-r2`. See the
-[1.99.1 migration audit](swiftterm-1.99.1-update.md) for that port's history.
+The previous pin was `1e0a29a3579917b029e02a0e07ace99674b9cd63` on
+`shade/update-1.99.3`. See the [1.99.3 migration audit](swiftterm-1.99.3-update.md)
+for the trusted-directory and compiler compatibility work, and the
+[1.99.1 migration audit](swiftterm-1.99.1-update.md) for the original feature patches.
 
 Shade uses copied content and input snapshots, `observeOscEvents(codes:)`,
 `setProcessOutputHandler`, and the fork's commands that take the terminal lock.
 Shell integration, prompt history, command timing, notifications, preferences
-and shortcut routing are implemented in Shade. The link delegate takes a
-`TerminalLinkRequest` so relative paths still resolve against the shell's
-working directory. File targets reveal in Finder and URL targets go through
-SwiftTerm's checked opener.
+and shortcut routing are implemented in Shade. SwiftTerm checks the link
+and gives the delegate its absolute URL. Shade reveals approved local file
+targets in Finder and opens other approved URLs through the system handler.
 
 ## Patch inventory
 
@@ -32,9 +34,11 @@ SwiftTerm's checked opener.
 |---|---|---|
 | Link underline color | Shade and upstream | Set `linkUnderlineColor` through the public API |
 | Link cell-background tint | SwiftTerm fork | Blend 35% into the existing cell background in each render path. Hover ranges and cell rendering are internal |
+| Trusted local link cwd | Shade + SwiftTerm fork | Supply the live local shell directory when OSC 7 has no usable directory. The checked-link API has no directory override that also preserves Finder reveal |
 | Atomic keyboard selection | SwiftTerm fork | Read the live cursor, step through the buffer and update the selection under one lock. `setSelectionRange` takes coordinates the caller already computed |
 | Local clear preserving input and parser state | SwiftTerm fork | Clear visible rows above the input. `clearScrollback` clears history and a locally fed escape can interrupt PTY parsing |
 | Parser-time OSC geometry and generation | SwiftTerm fork | Capture the buffer, coordinates, generation and time before later bytes can change them. The upstream command-output query can select a running command's output |
+| Swift 6.2 Powerline compilation | SwiftTerm fork | Materialize the flame-path slice before concatenation in the dependency |
 | OSC parsing and PTY chunk splitting | Upstream | **Drop Shade parser** — passive copied OSC observation preserves built-in handling |
 | Prompt history and output extraction | Shade | **Keep** — copied bounded snapshots and parser-time events are sufficient |
 | Read-only cut | Shade + upstream public API | **Keep** — `getSelection()` and `selectNone()` remain public |
@@ -104,6 +108,8 @@ delivery through a running app):
   `TerminalOscObservationTests`
 - [x] OSC 133 rows remain correct after scrollback trimming —
   `TerminalPromptHistoryTests.testMarksTrimmedOutOfScrollbackAreDroppedAndNotNavigated`
+- [x] relative file links follow a live local shell's cwd and block after exit —
+  `TrustedLinkDirectoryIntegrationTests`
 
 These remain manual checks in a running application, because they judge what
 is drawn on screen:

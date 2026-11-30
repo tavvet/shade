@@ -114,9 +114,9 @@ final class TerminalSession {
             presentation.setUserTitle(title)
         }
         process.onExit = { [weak self] in self?.onExit?() }
-        process.onOpenLink = { [weak self] request in
+        process.onOpenLink = { [weak self] link in
             guard let self else { return }
-            TerminalLinkOpener.open(request, cwd: self.cwd)
+            TerminalLinkOpener.open(link, cwd: self.cwd)
         }
         process.onActivity = { [weak self] in self?.presentation.noteActivity() }
         process.onBell = { [weak self] in

@@ -1,5 +1,5 @@
 {
-  "originHash" : "5c83d2416bfb60e0cee1eb6604c0d780724aaa742c76ba71d6bfce9bd0f2a65d",
+  "originHash" : "dde4e0584c9e3f7a8ae13e1e1a24170f86847d2ceab9b77a02cc1a0c4a8575aa",
   "pins" : [
     {
       "identity" : "h",
@@ -42,7 +42,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tavvet/SwiftTerm",
       "state" : {
-        "revision" : "4cdbcd7cf34a3cbee2325c97b246bd80904e5df6"
+        "revision" : "970e9cb535ecec4d99f5bd8124cbebbd16f4adfc"
       }
     }
   ],

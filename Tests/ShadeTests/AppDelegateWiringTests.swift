@@ -100,7 +100,8 @@ final class AppDelegateWiringTests: XCTestCase {
         let session = delegate.terminals.newSession(configuration: .waitingForTermination)
         defer { stop(session) }
         let view = try XCTUnwrap(session.view as? ActivityTerminalView)
-        view.feed(text: "\u{1B}]133;C\u{07}copied output\r\n\u{1B}]133;D;0\u{07}")
+        let stream = Array("\u{1B}]133;C\u{07}copied output\r\n\u{1B}]133;D;0\u{07}".utf8)
+        view.feed(byteArray: stream[...])
         waitForCondition { session.promptMarks.count == 2 }
         let oKey = try XCTUnwrap(KeyCodes.asciiLetterForKeyCode.first { $0.value == "o" }?.key)
         let event = try XCTUnwrap(NSEvent.keyEvent(
