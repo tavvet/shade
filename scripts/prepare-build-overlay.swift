@@ -19,9 +19,13 @@ func fail(_ message: String) -> Never {
     exit(EXIT_FAILURE)
 }
 
-func generatedAccessorPath(for module: String) -> String {
+func moduleBuildPath(for module: String) -> String {
     // Preserve SwiftPM's exact spelling of the compiler input path.
-    productsPath + "/\(module).build/DerivedSources/resource_bundle_accessor.swift"
+    productsPath + "/\(module).build"
+}
+
+func generatedAccessorPath(for module: String) -> String {
+    moduleBuildPath(for: module) + "/DerivedSources/resource_bundle_accessor.swift"
 }
 
 if mode == "--verify-generated" {
@@ -65,14 +69,26 @@ var sources = modules.map { module in
 }
 
 if mode == "--command-line-tools" {
-    // Native SwiftPM reports <scratch>/<triple>/<configuration>. Keep the
-    // original path components so a custom scratch directory also works.
-    let triplePath = (productsPath as NSString).deletingLastPathComponent
-    let scratchPath = (triplePath as NSString).deletingLastPathComponent
-    let checkout = scratchPath + "/checkouts/KeyboardShortcuts/Sources/KeyboardShortcuts"
+    // Planning writes the compiler's output file map with the actual input
+    // paths, including packages resolved through edits or mirrors.
+    let mapPath = moduleBuildPath(for: "KeyboardShortcuts") + "/output-file-map.json"
+    let outputFileMap: [String: [String: String]]
+    do {
+        let data = try Data(contentsOf: URL(fileURLWithPath: mapPath))
+        outputFileMap = try JSONDecoder().decode([String: [String: String]].self, from: data)
+    } catch {
+        fail("Cannot read SwiftPM output file map at \(mapPath): \(error.localizedDescription)")
+    }
+
+    func sourcePath(named name: String) -> String {
+        guard let path = outputFileMap.keys.first(where: { $0.hasPrefix("/") && $0.hasSuffix("/" + name) }) else {
+            fail("Missing KeyboardShortcuts source \(name) in \(mapPath)")
+        }
+        return path
+    }
 
     // KeyboardShortcuts 2.4.0 has IDE-only previews in Recorder.swift.
-    let recorderPath = checkout + "/Recorder.swift"
+    let recorderPath = sourcePath(named: "Recorder.swift")
     let recorder = try String(contentsOfFile: recorderPath, encoding: .utf8)
     let withoutPreviews = recorder.replacingOccurrences(
         of: #"(?m)^#Preview \{\n(?:[ \t][^\n]*\n)+\}\n"#, with: "", options: .regularExpression
@@ -86,7 +102,7 @@ if mode == "--command-line-tools" {
     }
 
     // Select the public State property wrapper explicitly on newer SDKs.
-    let modifiersPath = checkout + "/ViewModifiers.swift"
+    let modifiersPath = sourcePath(named: "ViewModifiers.swift")
     let modifiers = try String(contentsOfFile: modifiersPath, encoding: .utf8)
     var withPropertyWrappers = modifiers.replacingOccurrences(
         of: #"(?m)^([ \t]*)@State\b"#, with: "$1@SwiftUIState", options: .regularExpression

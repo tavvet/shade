@@ -13,6 +13,40 @@ build_path=$(printf '%s' "$project/.build" | sed 's/\\/\\\\/g; s/"/\\"/g')
 sandbox-exec -p "(version 1) (allow default) (deny file-read* (subpath \"$build_path\"))" \
     "$app/Contents/MacOS/Shade" --verify-resource-bundles
 
+# Exercise the CLT overlay with planned source paths outside the usual checkout.
+mkdir -p "$scratch/overlay-fixture/Edited Sources"
+fixture=$(cd "$scratch/overlay-fixture" && pwd -P)
+sources="$fixture/Edited Sources"
+cat >"$fixture/Package.swift" <<'EOF'
+// swift-tools-version: 6.2
+import PackageDescription
+let package = Package(
+    name: "OverlayFixture",
+    targets: [.target(name: "KeyboardShortcuts", path: "Edited Sources")]
+)
+EOF
+cat >"$sources/Recorder.swift" <<'EOF'
+import SwiftUI
+#Preview {
+    Text("Recorder")
+}
+EOF
+cat >"$sources/ViewModifiers.swift" <<'EOF'
+import SwiftUI
+struct Fixture {
+    @State var enabled = false
+}
+EOF
+products=$(swift build --package-path "$fixture" --build-system native -c "$configuration" --show-bin-path)
+swift build --package-path "$fixture" --build-system native -c "$configuration" --print-manifest-job-graph >/dev/null
+overlay=$(swift scripts/prepare-build-overlay.swift "$products" "$scratch/overlays" --command-line-tools)
+recorder=$(plutil -extract roots.1.name raw -o - "$overlay")
+modifiers=$(plutil -extract roots.2.name raw -o - "$overlay")
+if [ "$recorder" != "$sources/Recorder.swift" ] || [ "$modifiers" != "$sources/ViewModifiers.swift" ]; then
+    echo 'error: CLT overlay did not use the planned KeyboardShortcuts source paths' >&2
+    exit 1
+fi
+
 mkdir -p "$scratch/tools" "$scratch/products"
 cp Tests/BuildFixtures/tool.sh "$scratch/tools/tool"
 chmod +x "$scratch/tools/tool"
