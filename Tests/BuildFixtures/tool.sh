@@ -12,7 +12,7 @@ case "$tool" in
         case "$*" in
             *--verify-generated) ;;
             *--show-bin-path*) printf '%s\n' "$SHADE_TEST_PRODUCTS" ;;
-            scripts/prepare-resource-overlay.swift*) printf '%s\n' "$SHADE_TEST_PRODUCTS/overlay.json" ;;
+            scripts/prepare-build-overlay.swift*) printf '%s\n' "$SHADE_TEST_PRODUCTS/overlay.json" ;;
         esac
         ;;
     cp) exec /bin/cp "$@" ;;

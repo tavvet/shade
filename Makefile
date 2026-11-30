@@ -51,13 +51,22 @@ ICON_SPECS := \
 .DEFAULT_GOAL := build
 .PHONY: build run dmg verify-bundle test-build icon clean
 
+# Resolve the native build graph before reading dependency sources for the
+# Command Line Tools overlay. This also honors custom SwiftPM scratch paths.
 build: $(ICON_OUT)
 	@echo "→ swift build -c $(CONFIG)"
 	@set -eu; \
 	BIN_PATH="$$(swift build $(SWIFT_BUILD_FLAGS) -c $(CONFIG) --show-bin-path)"; \
-	OVERLAY="$$(swift scripts/prepare-resource-overlay.swift "$${BIN_PATH}" build/resource-overlays)"; \
+	DEVELOPER_PATH="$$(xcode-select -p)"; \
+	OVERLAY_MODE=; \
+	case "$${DEVELOPER_PATH}" in \
+	    */CommandLineTools) \
+	        swift build $(SWIFT_BUILD_FLAGS) -c $(CONFIG) --print-manifest-job-graph >/dev/null; \
+	        OVERLAY_MODE=--command-line-tools ;; \
+	esac; \
+	OVERLAY="$$(swift scripts/prepare-build-overlay.swift "$${BIN_PATH}" build/overlays $${OVERLAY_MODE})"; \
 	swift build $(SWIFT_BUILD_FLAGS) -c $(CONFIG) -Xswiftc -vfsoverlay -Xswiftc "$${OVERLAY}"; \
-	swift scripts/prepare-resource-overlay.swift "$${BIN_PATH}" build/resource-overlays --verify-generated; \
+	swift scripts/prepare-build-overlay.swift "$${BIN_PATH}" build/overlays --verify-generated; \
 	EXECUTABLE="$${BIN_PATH}/$(APP_NAME)"; \
 	if [ ! -x "$${EXECUTABLE}" ]; then \
 	    echo "error: executable not found at $${EXECUTABLE}" >&2; \

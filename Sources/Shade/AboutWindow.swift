@@ -63,7 +63,7 @@ struct AboutView: View {
     private struct AddressRow: View {
         let label: String
         let address: String
-        @State private var justCopied = false
+        @SwiftUIState private var justCopied = false
 
         var body: some View {
             HStack(spacing: 8) {

@@ -64,9 +64,9 @@ struct SSHProfileEditorView: View {
     let onSave: (SSHProfile) async throws -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: SSHProfileDraft
-    @State private var errorMessage: String?
-    @State private var isSaving = false
+    @SwiftUIState private var draft: SSHProfileDraft
+    @SwiftUIState private var errorMessage: String?
+    @SwiftUIState private var isSaving = false
     @FocusState private var focusedField: Field?
 
     init(
@@ -76,7 +76,7 @@ struct SSHProfileEditorView: View {
     ) {
         self.isNew = isNew
         self.onSave = onSave
-        _draft = State(initialValue: SSHProfileDraft(profile: profile))
+        _draft = SwiftUIState(initialValue: SSHProfileDraft(profile: profile))
     }
 
     var body: some View {

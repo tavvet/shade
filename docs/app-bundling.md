@@ -13,19 +13,24 @@ layout works for command-line executables, but a signed macOS app must store
 resources in `Contents/Resources`. Putting bundles at the app root, including
 symlinks, fails code signing with “unsealed contents present in the bundle root”.
 
-For app builds, `scripts/prepare-resource-overlay.swift` creates a compiler
+For app builds, `scripts/prepare-build-overlay.swift` creates a compiler
 VFS overlay for KeyboardShortcuts' generated accessor.
 The replacements look in `Bundle.main.resourceURL` first, then beside the
-executable for command-line use. They have no absolute build-machine fallback.
-The overlay affects generated build sources only: dependency checkouts and
-the SwiftTerm fork remain unchanged. A content hash in the overlay path makes
-changed lookup logic invalidate cached compilation results.
+executable for command-line use. The generator stores replacement files
+under the ignored `build/overlays` directory. A content hash in the path
+invalidates cached compilation results when a replacement changes.
 
-Normal `swift test` and `swift build` still use SwiftPM's standard accessors.
-The packaging invocation passes `-vfsoverlay` explicitly and copies the
-KeyboardShortcuts resource bundle into `Contents/Resources` before signing.
-SwiftTerm 1.99.1 embeds its Metal shader source in Swift code and no longer
-produces a separate resource bundle.
+When `xcode-select` selects standalone Command Line Tools, `make build` resolves
+the dependencies and adds two KeyboardShortcuts source files to the same
+overlay. The compiler sees the recorder without its IDE previews and uses
+SwiftUI's `State` property wrapper for shortcut modifiers. Shade also uses
+the public property wrapper for its view state. The full Xcode build uses
+the resource accessor overlay.
+
+Direct `swift test` and `swift build` use SwiftPM's standard accessors.
+The Makefile copies the KeyboardShortcuts resource bundle into
+`Contents/Resources` before signing. SwiftTerm embeds its Metal shader source
+in Swift code.
 
 App builds and CI explicitly use native SwiftPM so they share the tested
 resource-accessor layout and host-architecture build behavior. `SWIFT_BUILD_FLAGS`

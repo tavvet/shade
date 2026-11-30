@@ -7,7 +7,7 @@ import KeyboardShortcuts
 /// Designed to be copy-paste-ready for GitHub issue bodies.
 struct DiagnosticsView: View {
     let report: String
-    @State private var justCopied = false
+    @SwiftUIState private var justCopied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
