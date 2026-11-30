@@ -39,14 +39,16 @@ final class TerminalSessionAppearanceTests: XCTestCase {
     func testConfiguredLinkHighlightColorIsAppliedToTheView() throws {
         var prefs = Preferences.defaults
         let session = TerminalSession(preferences: prefs)
-        let initial = try XCTUnwrap(session.view.linkHighlightColor?.usingColorSpace(.sRGB))
+        let initial = try XCTUnwrap(session.view.linkHighlightBackgroundColor?.usingColorSpace(.sRGB))
+        XCTAssertEqual(session.view.linkUnderlineColor, session.view.linkHighlightBackgroundColor)
         XCTAssertEqual(initial.redComponent, 1, accuracy: 0.01)
         XCTAssertEqual(initial.greenComponent, 0.8, accuracy: 0.01)
 
         prefs.linkHighlightHex = "00CCFF"
         session.apply(prefs)
 
-        let updated = try XCTUnwrap(session.view.linkHighlightColor?.usingColorSpace(.sRGB))
+        let updated = try XCTUnwrap(session.view.linkHighlightBackgroundColor?.usingColorSpace(.sRGB))
+        XCTAssertEqual(session.view.linkUnderlineColor, session.view.linkHighlightBackgroundColor)
         XCTAssertEqual(updated.redComponent, 0, accuracy: 0.01)
         XCTAssertEqual(updated.greenComponent, 0.8, accuracy: 0.01)
         XCTAssertEqual(updated.blueComponent, 1, accuracy: 0.01)

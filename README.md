@@ -694,12 +694,13 @@ Key design choices:
 - [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) — VT100 / xterm
   terminal emulator + local PTY shell hosting. Shade depends on a
   [rebase-tracked fork](https://github.com/tavvet/SwiftTerm), pinned by
-  revision on upstream v1.99.1. The fork carries four approved patches:
-  link-highlight color and cell tint, atomic keyboard selection, local output
-  clearing, and parser-time OSC geometry. Shade owns shortcut routing, cut,
-  command timing and prompt history using copied state and events. Syncing upstream
-  requires a patch re-audit before bumping the pin — see
-  [docs/swiftterm-fork-migration.md](./docs/swiftterm-fork-migration.md).
+  revision on upstream v1.99.4. The fork provides link cell-background tint,
+  a trusted shell directory for checked file links, atomic keyboard selection,
+  local output clearing, parser-time OSC geometry and a Swift 6.2 build fix.
+  Shade sets the link underline through SwiftTerm's public API and owns shortcut
+  routing, cut, command timing and prompt history using copied state and events.
+  Review the patches against public APIs before updating the pin.
+  See [SwiftTerm fork maintenance](docs/swiftterm-fork-migration.md).
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) —
   global hotkey registration with a SwiftUI recorder UI.
 

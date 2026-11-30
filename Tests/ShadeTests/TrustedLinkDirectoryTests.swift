@@ -164,6 +164,7 @@ final class TrustedLinkDirectoryIntegrationTests: XCTestCase {
         }
         defer { view.process.terminate() }
         let provider = try XCTUnwrap(view.linkFallbackDirectoryProvider)
+        XCTAssertNil(controller.foregroundProcessGroup)
         XCTAssertNil(provider())
         let environment = ["PATH=/usr/bin:/bin", "HOME=\(root.path)", "ENV=/dev/null",
                            "BASH_ENV=/dev/null", "TERM=xterm-256color"]
@@ -175,6 +176,7 @@ final class TrustedLinkDirectoryIntegrationTests: XCTestCase {
         let comparablePath = { provider().map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path } }
         waitForCondition { comparablePath() == firstPath }
         XCTAssertEqual(comparablePath(), firstPath)
+        XCTAssertEqual(controller.foregroundProcessGroup, controller.shellPid)
         activate()
         XCTAssertEqual(opened.compactMap { URL(string: $0)?.resolvingSymlinksInPath().path },
                        [first.appendingPathComponent("same.txt").resolvingSymlinksInPath().path])
@@ -191,6 +193,7 @@ final class TrustedLinkDirectoryIntegrationTests: XCTestCase {
         XCTAssertEqual(blockedAlerts, 0)
         controller.sendUserInput(Array("exit\n".utf8))
         waitForCondition { !controller.isRunning && !view.process.windingDown }
+        XCTAssertNil(controller.foregroundProcessGroup)
         XCTAssertNil(provider())
         activate()
         waitForCondition { blockedAlerts == 1 }

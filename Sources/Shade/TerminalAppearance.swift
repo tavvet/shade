@@ -26,7 +26,9 @@ enum TerminalAppearance {
             view.nativeForegroundColor = prefs.terminalForegroundColor()
         }
         if previous?.linkHighlightHex != prefs.linkHighlightHex {
-            view.linkHighlightColor = prefs.linkHighlightColor()
+            let color = prefs.linkHighlightColor()
+            view.linkUnderlineColor = color
+            view.linkHighlightBackgroundColor = color
         }
         view.wantsLayer = true
         view.layer?.isOpaque = false

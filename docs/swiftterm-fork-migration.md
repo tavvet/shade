@@ -1,36 +1,46 @@
 # SwiftTerm fork maintenance
 
-_Status: SwiftTerm 1.99.3 candidate prepared for review and manual acceptance;
-not yet merged or released. See [the candidate audit](swiftterm-1.99.3-update.md)._
-
 ## Current state
 
-This branch pins upstream `v1.99.3`
-(`282c3c3a932b55c129628876b70f37d993af1615`) plus the approved feature, Swift 6.2 compatibility and trusted-link-cwd patches,
-ending at `1e0a29a3579917b029e02a0e07ace99674b9cd63`. The fork revision is
-published on `shade/update-1.99.3`; `Package.swift` and `Package.resolved` pin
-that same immutable SHA. No release tag has been created for the candidate.
+Shade uses upstream `v1.99.4` (`b30669619244453a66b14a6b10ec859e3016d6fd`)
+with six approved patches. `Package.swift` and `Package.resolved` pin the
+published revision `99adeba7e11fb6d47da2cf181a1b06fc4e50176d` on
+`shade/update-1.99.4-r3`, preserved by tag `shade-pin-2026-11-30-r3`.
 
-The previous released pin is `850f6469329bada193981efa8a7e6ccd3920792e`,
-preserved on `shade/update-1.99.1` and `shade-pin-2026-10-23-r2`.
-See [the 1.99.1 audit](swiftterm-1.99.1-update.md) for its historical approval
-scope and verification results.
+| Commit | Patch |
+|---|---|
+| `4e23c70` | Atomic keyboard selection, including active rectangular selections and pending wrap |
+| `e71927f` | Local clear that preserves input and parser state |
+| `73a8e37` | Copied parser-time OSC geometry, generation and timestamps |
+| `900aaf7` | Link cell-background tint |
+| `dfb827a` | Swift 6.2 compilation of Powerline flame paths |
+| `99adeba` | Trusted local-directory fallback for checked links |
 
-SwiftTerm 1.99.1 no longer exposes mutable `Terminal`, `BufferLine` or
-`SelectionService` through its view. Shade uses copied content/input snapshots,
-`observeOscEvents`, `setProcessOutputHandler`, and narrow lock-protected view
-commands. Shell integration, prompt history, command timing, notifications,
-preferences and shortcut routing remain in Shade.
+The previous pin was `1e0a29a3579917b029e02a0e07ace99674b9cd63` on
+`shade/update-1.99.3`. See the [1.99.3 migration audit](swiftterm-1.99.3-update.md)
+for the trusted-directory and compiler compatibility work, and the
+[1.99.1 migration audit](swiftterm-1.99.1-update.md) for the original feature patches.
+
+Shade uses copied content and input snapshots, `observeOscEvents(codes:)`,
+`setProcessOutputHandler`, and the fork's commands that take the terminal lock.
+Shell integration, prompt history, command timing, notifications, preferences
+and shortcut routing are implemented in Shade. SwiftTerm checks the link
+and gives the delegate its absolute URL. Shade reveals approved local file
+targets in Finder and opens other approved URLs through the system handler.
+Shade uses `duplicatePrimaryDescriptor()` for foreground process group queries
+and closes each descriptor after the query.
 
 ## Patch inventory
 
 | Patch | Current owner | Decision |
 |---|---|---|
-| Configurable link-highlight color + cell tint | SwiftTerm fork | **Keep background tint** — upstream `linkUnderlineColor` handles independent underline color; cell-background tint, renderer runs and wrapped link ranges remain private |
-| Trusted local link cwd | Shade + SwiftTerm fork | **Keep checked fallback hook** — no public policy-preserving cwd override supports Shade reveal semantics |
-| Atomic keyboard selection | SwiftTerm fork | **Restore as a value command** — the old public selection service is now internal; mutation must share the parser lock |
-| Local clear preserving input/parser state | SwiftTerm fork | **Move behind a view command** — snapshots cannot mutate rows, and feeding local escapes can interrupt PTY parsing |
-| Parser-time OSC geometry and generation | SwiftTerm fork | **Keep copied context** — asynchronous delivery cannot recover a previous scroll offset, buffer or width generation |
+| Link underline color | Shade and upstream | Set `linkUnderlineColor` through the public API |
+| Link cell-background tint | SwiftTerm fork | Blend 35% into the existing cell background in each render path. Hover ranges and cell rendering are internal |
+| Trusted local link cwd | Shade + SwiftTerm fork | Supply the live local shell directory when OSC 7 has no usable directory. The checked-link API has no directory override that also preserves Finder reveal |
+| Atomic keyboard selection | SwiftTerm fork | Read the live cursor, step through the buffer and update the selection under one lock. `setSelectionRange` takes coordinates the caller already computed |
+| Local clear preserving input and parser state | SwiftTerm fork | Clear visible rows above the input. `clearScrollback` clears history and a locally fed escape can interrupt PTY parsing |
+| Parser-time OSC geometry and generation | SwiftTerm fork | Capture the buffer, coordinates, generation and time before later bytes can change them. The upstream command-output query can select a running command's output |
+| Swift 6.2 Powerline compilation | SwiftTerm fork | Materialize the flame-path slice before concatenation in the dependency |
 | OSC parsing and PTY chunk splitting | Upstream | **Drop Shade parser** — passive copied OSC observation preserves built-in handling |
 | Prompt history and output extraction | Shade | **Keep** — copied bounded snapshots and parser-time events are sufficient |
 | Read-only cut | Shade + upstream public API | **Keep** — `getSelection()` and `selectNone()` remain public |
@@ -72,17 +82,13 @@ CoreGraphics; enabling Metal still requires a separate visual audit.
 Never commit a remote revision before it has been pushed: an editable local
 dependency can hide a broken pin.
 
-## Historical 1.99.1 verification checklist
+## Verification checklist
 
-Current candidate results and remaining manual checks are in the
-[1.99.3 audit](swiftterm-1.99.3-update.md).
-
-- [x] Full SwiftTerm run: approved-patch tests pass; one pre-existing Kitty
-  Ctrl-/ test assumes a US layout and fails under RussianWin
-- [x] `swift test` in Shade: 346 tests pass from a fresh build directory using
-  the published pin without editable overrides
-- [x] `swift test -c release` in Shade: all 346 tests pass with optimizations
-- [x] `make test-build`: release bundle, signature, resources and packaging fixtures
+For each pin update, run the complete SwiftTerm suite, Shade's `swift test`
+and `swift test -c release` from a fresh checkout of the published pin, and
+`make test-build` for the release bundle, signature, resources and packaging
+fixtures. The SwiftTerm `v1.99.4` baseline and Shade's fork both reproduce
+the Kitty `Ctrl+/` test failure with the RussianWin input source.
 
 These former manual checks are now covered by automated Shade tests against
 the pinned fork (they exercise the terminal view and session, not keyboard
@@ -104,6 +110,8 @@ delivery through a running app):
   `TerminalOscObservationTests`
 - [x] OSC 133 rows remain correct after scrollback trimming —
   `TerminalPromptHistoryTests.testMarksTrimmedOutOfScrollbackAreDroppedAndNotNavigated`
+- [x] relative file links follow a live local shell's cwd and block after exit —
+  `TrustedLinkDirectoryIntegrationTests`
 
 These remain manual checks in a running application, because they judge what
 is drawn on screen:

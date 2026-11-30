@@ -115,8 +115,10 @@ final class TerminalProcessController: NSObject {
     var isRunning: Bool { view.process.running }
     var shellPid: Int32 { view.process.shellPid }
     var foregroundProcessGroup: Int32? {
-        let fileDescriptor = view.process.childfd
-        guard fileDescriptor >= 0 else { return nil }
+        guard case .success(let fileDescriptor?) = view.process.duplicatePrimaryDescriptor() else {
+            return nil
+        }
+        defer { close(fileDescriptor) }
         let processGroup = tcgetpgrp(fileDescriptor)
         return processGroup > 0 ? processGroup : nil
     }

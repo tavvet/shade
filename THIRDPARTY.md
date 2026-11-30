@@ -11,20 +11,21 @@ permission notice.
 - **Repository:** https://github.com/migueldeicaza/SwiftTerm
 - **Distribution:** Swift Package Manager dependency on a
   [rebase-tracked fork](https://github.com/tavvet/SwiftTerm), based on upstream
-  `v1.99.1` and published on branch `shade/update-1.99.1`. Shade pins revision
-  `850f6469329bada193981efa8a7e6ccd3920792e`, preserved by tag
-  `shade-pin-2026-10-23-r2`. The fork carries four approved feature patches
-  and a follow-up link-background rendering fix.
+  `v1.99.4` and published on branch `shade/update-1.99.4-r3`. Shade pins
+  revision `99adeba7e11fb6d47da2cf181a1b06fc4e50176d`, preserved by tag
+  `shade-pin-2026-11-30-r3`. The fork carries six approved patches.
 - **Modifications:**
-  - Preserved configurable link underline color and a 35% cell-background tint
-    through `linkHighlightColor`, without replacing the cell's foreground color.
-    `nil` preserves upstream rendering.
+  - Blend a configurable color into highlighted link cell backgrounds at 35%.
+    Shade configures the underline separately through upstream `linkUnderlineColor`.
   - Added atomic keyboard-selection commands that anchor at the live cursor
     and return copied selection coordinates.
   - Added a local clear-previous-output command that preserves pending input,
     cursor position and parser state without sending bytes to the PTY.
   - Extended copied OSC events with parser-time geometry, buffer identity,
     geometry generation and timestamps.
+  - Allow checked file links to use a trusted local shell directory when OSC 7
+    provides no usable directory.
+  - Keep the Powerline flame paths compiling with Swift 6.2.
 
   Shell integration, shortcut routing, cut, prompt history and command timing
   remain in Shade, using SwiftTerm's public copied-state APIs and the narrow

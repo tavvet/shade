@@ -6,6 +6,12 @@ All notable changes to Shade are documented in this file. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Update SwiftTerm to v1.99.4 for PTY, text input, terminal modes and reflow
+  fixes. Use the upstream link-underline setting. Checked local file targets
+  still reveal in Finder, with a trusted shell directory for relative paths.
+
 ## [0.1.28] — 2026-10-29
 
 ### Added
