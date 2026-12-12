@@ -20,6 +20,12 @@ All notable changes to Shade are documented in this file. Format follows
 - Update SwiftTerm to v1.99.6 for PTY, text input, terminal mode and reflow
   fixes. Shade now uses SwiftTerm's public link resolver to find relative files
   in the local shell directory and reveal checked targets in Finder.
+- Build `Shade.app` with standalone Command Line Tools as well as full Xcode
+  (Swift 6.2+). `make build` adapts KeyboardShortcuts' recorder sources for
+  that toolchain; running the unit tests still needs full Xcode.
+- Document building from source as the only way to install Shade. Prebuilt
+  DMGs are not published while Developer ID signing and notarization remain
+  unconfigured.
 
 ### Removed
 
