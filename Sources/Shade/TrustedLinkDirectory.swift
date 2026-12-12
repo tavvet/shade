@@ -20,18 +20,30 @@ enum TrustedLinkDirectory {
         var backgroundProcesses: [String] = []
     }
 
+    /// Match SwiftTerm's unsafe-character check on the raw directory.
+    /// Converting a path to a file URL can percent-encode these scalars.
+    static func isValidPath(_ path: String) -> Bool {
+        path.hasPrefix("/") && !path.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x00...0x1F, 0x7F...0x9F, 0x061C, 0x200B...0x200F,
+                 0x2028...0x202E, 0x2066...0x2069, 0xFEFF:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
     static func read(
-        state: () -> State,
+        state: () -> State?,
         inspect: (pid_t) -> ShellIdentity? = ProcessTree.idleLocalShell,
         cwd: (pid_t) -> String? = ProcessCwd.read
     ) -> String? {
-        let before = state()
-        guard before.running, before.pid > 0,
+        guard let before = state(), before.running, before.pid > 0,
               before.foregroundGroup == before.pid,
               let identity = inspect(before.pid),
               identity.group == before.pid,
-              let directory = cwd(before.pid), directory.hasPrefix("/"),
-              !directory.utf8.contains(0),
+              let directory = cwd(before.pid), isValidPath(directory),
               inspect(before.pid) == identity,
               state() == before else { return nil }
         return directory

@@ -3,8 +3,7 @@ import SwiftTerm
 import XCTest
 @testable import Shade
 
-/// Exercises SwiftTerm's public v1.99.3 request API through its protocol
-/// witness, including the checked-URL bridge to Shade's legacy callback.
+/// Exercise the public request API through the same delegates used by Shade.
 /// Never install TerminalSession's real NSWorkspace-opening callback here.
 @MainActor
 final class TerminalLinkDelegateCompatibilityTests: XCTestCase {
@@ -45,20 +44,18 @@ final class TerminalLinkDelegateCompatibilityTests: XCTestCase {
         _ link: String, isExplicit: Bool, expected: TerminalLinkOpener.Target,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        let view = TerminalView(frame: .zero)
-        let proxy = TerminalDelegateProxy(forward: nil)
-        view.terminalDelegate = proxy
+        let controller = TerminalProcessController()
+        let view = controller.view
         var received: [String] = []
         var resolved: [TerminalLinkOpener.Target?] = []
-        proxy.onOpenLink = { checkedLink in
+        controller.onOpenLink = { checkedLink in
             received.append(checkedLink)
-            resolved.append(TerminalLinkOpener.resolve(checkedLink, cwd: ""))
+            resolved.append(TerminalLinkOpener.resolve(checkedLink))
         }
 
-        // Use an existential, as SwiftTerm's actual activation does. A direct
-        // call to the deprecated overload would miss default-method dispatch.
-        let delegate: any TerminalViewDelegate = proxy
-        delegate.requestOpenLink(source: view, request: TerminalLinkRequest(
+        // Publicly constructed requests have no view policy. The PTY tests
+        // cover actual activation, including the view's directory resolver.
+        view.terminalDelegate?.requestOpenLink(source: view, request: TerminalLinkRequest(
             link: link, params: ["id": "shade-compatibility"], isExplicit: isExplicit
         ))
 

@@ -82,16 +82,18 @@ final class TerminalProcessController: NSObject {
         super.init()
 
         view.processDelegate = self
-        view.linkFallbackDirectoryProvider = { [weak self] in
+        activityView.linkShellState = { [weak self] in
             guard let self else { return nil }
-            return TrustedLinkDirectory.read(state: {
-                .init(running: self.isRunning && !self.view.process.windingDown,
-                      pid: self.shellPid, foregroundGroup: self.foregroundProcessGroup)
-            })
+            return .init(running: self.isRunning && !self.view.process.windingDown,
+                         pid: self.shellPid, foregroundGroup: self.foregroundProcessGroup)
         }
         view.terminalDelegate = delegateProxy
-        delegateProxy.onOpenLink = { [weak self] link in
-            MainActor.assumeIsolated { self?.onOpenLink?(link) }
+        activityView.onCheckedLink = { [weak self] link in
+            // The proxy forwarded the request to the view. SwiftTerm can
+            // check the view's lifetime, but only Shade knows which proxy
+            // must still own a delayed confirmation.
+            guard let self, self.view.terminalDelegate === self.delegateProxy else { return }
+            self.onOpenLink?(link)
         }
         delegateProxy.onBell = { [weak self] in
             MainActor.assumeIsolated { self?.onBell?() ?? false }
@@ -269,7 +271,8 @@ extension TerminalProcessController: LocalProcessTerminalViewDelegate {
 
     nonisolated func processTerminated(source: TerminalView, exitCode: Int32?) {
         DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated { self?.onExit?() }
+            self?.activityView.clearLinkHover()
+            self?.onExit?()
         }
     }
 }
