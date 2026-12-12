@@ -2,13 +2,10 @@ import AppKit
 import SwiftTerm
 import ShadeCore
 
-/// Handles Shade's link, resize and bell actions around SwiftTerm's local
-/// process delegate. SwiftTerm's default link-request handler checks targets
-/// before passing their absolute URLs to this delegate.
+/// Handles resize and bell actions around SwiftTerm's local process delegate.
 @MainActor
 final class TerminalDelegateProxy: NSObject, TerminalViewDelegate {
     weak var forward: TerminalViewDelegate?
-    var onOpenLink: ((String) -> Void)?
     var onSizeChanged: ((Int) -> Void)?
     /// Return true when Shade handled the bell and the default audible bell
     /// should be suppressed.
@@ -18,8 +15,8 @@ final class TerminalDelegateProxy: NSObject, TerminalViewDelegate {
         self.forward = forward
     }
 
-    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
-        onOpenLink?(link)
+    func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
+        forward?.requestOpenLink(source: source, request: request)
     }
 
     func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
@@ -71,7 +68,18 @@ final class ActivityTerminalView: LocalProcessTerminalView {
     var onData: (() -> Void)?
     var onUserInput: (() -> Void)?
     var onOSC133: ((TerminalOscEvent) -> Void)?
+    var onCheckedLink: ((String) -> Void)?
+    var linkShellState: () -> TrustedLinkDirectory.State? = { nil }
     private var oscObservation: TerminalOscObservation?
+
+    // SwiftTerm's resolver is also used for explicit OSC 8 previews. Only
+    // a detected link may acquire a local file URL from the PTY directory.
+    private enum DetectedLink {
+        case click(String), hover(String)
+    }
+    private var detectedLink: DetectedLink?
+    private var hover: (link: String, directory: String?)?
+    private var hoverTask: Task<Void, Never>?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -91,7 +99,10 @@ final class ActivityTerminalView: LocalProcessTerminalView {
     private func configureObservations() {
         // Output chunks arriving before the main actor runs share one call;
         // the activity dot only needs to know that output happened.
-        let activity = CoalescedMainSignal { [weak self] in self?.onData?() }
+        let activity = CoalescedMainSignal { [weak self] in
+            self?.clearLinkHover()
+            self?.onData?()
+        }
         let reportOSC: @MainActor @Sendable (TerminalOscEvent) -> Void = { [weak self] event in
             self?.onOSC133?(event)
         }
@@ -102,6 +113,76 @@ final class ActivityTerminalView: LocalProcessTerminalView {
         oscObservation = observeOscEvents(codes: [133]) { event in
             DispatchQueue.main.async { reportOSC(event) }
         }
+    }
+
+    override func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
+        let previous = detectedLink
+        detectedLink = request.isExplicit ? nil : .click(request.link)
+        defer { detectedLink = previous }
+        super.requestOpenLink(source: source, request: request)
+    }
+
+    // LocalProcessTerminalView delivers the approved, absolute URL here,
+    // including after confirmation. Never open the raw request directly.
+    override func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
+        onCheckedLink?(link)
+    }
+
+    override func pointerShowsHand(overLink link: String, isExplicit: Bool) -> Bool {
+        let previous = detectedLink
+        detectedLink = isExplicit ? nil : .hover(link)
+        defer { detectedLink = previous }
+        return super.pointerShowsHand(overLink: link, isExplicit: isExplicit)
+    }
+
+    override func resolveLocalLink(_ link: String, shellDirectory: URL?) -> TerminalLocalLinkResolution {
+        // SwiftTerm filters remote OSC 7, URLs and unsafe characters before
+        // calling us. Keep its own resolution when a local OSC 7 is present.
+        guard resolvesLinksAgainstShellDirectory, shellDirectory == nil else { return .useDefault }
+        let directory: String?
+        switch detectedLink {
+        case .click(let text) where text == link:
+            directory = trustedLinkDirectory()
+        case .hover(let text) where text == link:
+            directory = hoverDirectory(for: link)
+        default:
+            return .blocked
+        }
+        guard let directory, let url = TerminalLinkOpener.localFile(link, in: directory) else {
+            return .blocked
+        }
+        return .file(url)
+    }
+
+    func trustedLinkDirectory() -> String? {
+        TrustedLinkDirectory.read(state: linkShellState)
+    }
+
+    // Inspect the process tree off the pointer event path. A cached result
+    // only affects the cursor. A click always checks the live shell again.
+    private func hoverDirectory(for link: String) -> String? {
+        if hover?.link == link { return hover?.directory }
+        hoverTask?.cancel()
+        hover = (link, nil)
+        guard let before = linkShellState() else { return nil }
+        hoverTask = Task { [weak self] in
+            let directory = await Task.detached {
+                TrustedLinkDirectory.read(state: { before })
+            }.value
+            guard !Task.isCancelled, let self, linkShellState() == before,
+                  let directory else { return }
+            hover = (link, directory)
+            invalidateLocalLinkResolution()
+        }
+        return nil
+    }
+
+    func clearLinkHover() {
+        guard hover != nil else { return }
+        hoverTask?.cancel()
+        hoverTask = nil
+        hover = nil
+        invalidateLocalLinkResolution()
     }
 
     override func paste(_ sender: Any) {

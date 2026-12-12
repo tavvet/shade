@@ -2,22 +2,24 @@
 
 ## Current state
 
-Shade uses upstream `v1.99.4` (`b30669619244453a66b14a6b10ec859e3016d6fd`)
-with six approved patches. `Package.swift` and `Package.resolved` pin the
-published revision `99adeba7e11fb6d47da2cf181a1b06fc4e50176d` on
-`shade/update-1.99.4-r3`, preserved by tag `shade-pin-2026-11-30-r3`.
+Shade uses upstream `v1.99.6` (`2ac12e98beadedc67cd56e622285a38f369075b8`)
+with four approved patches. `Package.swift` and `Package.resolved` pin the
+published revision `1474acea5c4a29cd1d934fe6662820918feb4276` on
+`shade/update-1.99.6`, preserved by tag `shade-pin-2026-12-11`.
 
 | Commit | Patch |
 |---|---|
-| `4e23c70` | Atomic keyboard selection, including active rectangular selections and pending wrap |
-| `e71927f` | Local clear that preserves input and parser state |
-| `73a8e37` | Copied parser-time OSC geometry, generation and timestamps |
-| `900aaf7` | Link cell-background tint |
-| `dfb827a` | Swift 6.2 compilation of Powerline flame paths |
-| `99adeba` | Trusted local-directory fallback for checked links |
+| `4d4f843` | Atomic keyboard selection, including active rectangular selections and pending wrap |
+| `a76af32` | Local clear that preserves input and parser state |
+| `a4f0976` | Copied parser-time OSC geometry, generation and timestamps |
+| `1474ace` | Link cell-background tint |
 
-The previous pin was `1e0a29a3579917b029e02a0e07ace99674b9cd63` on
-`shade/update-1.99.3`. See the [1.99.3 migration audit](swiftterm-1.99.3-update.md)
+The previous pin was `99adeba7e11fb6d47da2cf181a1b06fc4e50176d` on
+`shade/update-1.99.4-r3`. Both macOS view extensions now exclude Embedded
+builds, where SwiftTerm omits TerminalView. Upstream fixed the Powerline build
+in [#876](https://github.com/migueldeicaza/SwiftTerm/pull/876) and added a
+host link resolver in [#856](https://github.com/migueldeicaza/SwiftTerm/pull/856).
+See the [1.99.3 migration audit](swiftterm-1.99.3-update.md)
 for the trusted-directory and compiler compatibility work, and the
 [1.99.1 migration audit](swiftterm-1.99.1-update.md) for the original feature patches.
 
@@ -30,17 +32,24 @@ targets in Finder and opens other approved URLs through the system handler.
 Shade uses `duplicatePrimaryDescriptor()` for foreground process group queries
 and closes each descriptor after the query.
 
+For detected paths, a local OSC 7 directory takes precedence and a remote
+host blocks local resolution. Without a usable directory, Shade verifies the
+foreground shell and reads its working directory on each click. Hover checks
+run separately and cannot authorize a click. Explicit OSC 8 targets never
+acquire a file URL from the fallback. SwiftTerm checks the resulting file,
+including symlinks, before Shade receives the approved URL.
+
 ## Patch inventory
 
 | Patch | Current owner | Decision |
 |---|---|---|
 | Link underline color | Shade and upstream | Set `linkUnderlineColor` through the public API |
 | Link cell-background tint | SwiftTerm fork | Blend 35% into the existing cell background in each render path. Hover ranges and cell rendering are internal |
-| Trusted local link cwd | Shade + SwiftTerm fork | Supply the live local shell directory when OSC 7 has no usable directory. The checked-link API has no directory override that also preserves Finder reveal |
+| Trusted local link cwd | Shade + upstream | Use `resolveLocalLink(_:shellDirectory:)` and the checked URL callback on `LocalProcessTerminalView` |
 | Atomic keyboard selection | SwiftTerm fork | Read the live cursor, step through the buffer and update the selection under one lock. `setSelectionRange` takes coordinates the caller already computed |
 | Local clear preserving input and parser state | SwiftTerm fork | Clear visible rows above the input. `clearScrollback` clears history and a locally fed escape can interrupt PTY parsing |
 | Parser-time OSC geometry and generation | SwiftTerm fork | Capture the buffer, coordinates, generation and time before later bytes can change them. The upstream command-output query can select a running command's output |
-| Swift 6.2 Powerline compilation | SwiftTerm fork | Materialize the flame-path slice before concatenation in the dependency |
+| Swift 6.2 Powerline compilation | Upstream | Fixed in #876 |
 | OSC parsing and PTY chunk splitting | Upstream | **Drop Shade parser** — passive copied OSC observation preserves built-in handling |
 | Prompt history and output extraction | Shade | **Keep** — copied bounded snapshots and parser-time events are sufficient |
 | Read-only cut | Shade + upstream public API | **Keep** — `getSelection()` and `selectNone()` remain public |
@@ -87,8 +96,9 @@ dependency can hide a broken pin.
 For each pin update, run the complete SwiftTerm suite, Shade's `swift test`
 and `swift test -c release` from a fresh checkout of the published pin, and
 `make test-build` for the release bundle, signature, resources and packaging
-fixtures. The SwiftTerm `v1.99.4` baseline and Shade's fork both reproduce
-the Kitty `Ctrl+/` test failure with the RussianWin input source.
+fixtures. The Kitty `Ctrl+/` test failed with the RussianWin input source on
+both the `v1.99.4` baseline and the previous fork. A passing run on another
+keyboard layout does not verify RussianWin.
 
 These former manual checks are now covered by automated Shade tests against
 the pinned fork (they exercise the terminal view and session, not keyboard
@@ -110,8 +120,11 @@ delivery through a running app):
   `TerminalOscObservationTests`
 - [x] OSC 133 rows remain correct after scrollback trimming —
   `TerminalPromptHistoryTests.testMarksTrimmedOutOfScrollbackAreDroppedAndNotNavigated`
-- [x] relative file links follow a live local shell's cwd and block after exit —
-  `TrustedLinkDirectoryIntegrationTests`
+- [x] detected file links follow the live shell across directory changes,
+  exit and restart. Remote OSC 7, explicit relative OSC 8, unsafe files and
+  stale confirmations stay blocked — `TrustedLinkDirectoryIntegrationTests`
+- [x] literal filenames take precedence over line and column suffixes —
+  `TerminalLinkOpenerTests.testLocationSuffixAndLiteralFilenames`
 
 These remain manual checks in a running application, because they judge what
 is drawn on screen:

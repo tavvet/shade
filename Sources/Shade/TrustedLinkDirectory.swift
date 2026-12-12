@@ -21,12 +21,11 @@ enum TrustedLinkDirectory {
     }
 
     static func read(
-        state: () -> State,
+        state: () -> State?,
         inspect: (pid_t) -> ShellIdentity? = ProcessTree.idleLocalShell,
         cwd: (pid_t) -> String? = ProcessCwd.read
     ) -> String? {
-        let before = state()
-        guard before.running, before.pid > 0,
+        guard let before = state(), before.running, before.pid > 0,
               before.foregroundGroup == before.pid,
               let identity = inspect(before.pid),
               identity.group == before.pid,

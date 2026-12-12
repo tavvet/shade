@@ -11,9 +11,9 @@ permission notice.
 - **Repository:** https://github.com/migueldeicaza/SwiftTerm
 - **Distribution:** Swift Package Manager dependency on a
   [rebase-tracked fork](https://github.com/tavvet/SwiftTerm), based on upstream
-  `v1.99.4` and published on branch `shade/update-1.99.4-r3`. Shade pins
-  revision `99adeba7e11fb6d47da2cf181a1b06fc4e50176d`, preserved by tag
-  `shade-pin-2026-11-30-r3`. The fork carries six approved patches.
+  `v1.99.6` and published on branch `shade/update-1.99.6`. Shade pins
+  revision `1474acea5c4a29cd1d934fe6662820918feb4276`, preserved by tag
+  `shade-pin-2026-12-11`. The fork carries four approved patches.
 - **Modifications:**
   - Blend a configurable color into highlighted link cell backgrounds at 35%.
     Shade configures the underline separately through upstream `linkUnderlineColor`.
@@ -23,12 +23,9 @@ permission notice.
     cursor position and parser state without sending bytes to the PTY.
   - Extended copied OSC events with parser-time geometry, buffer identity,
     geometry generation and timestamps.
-  - Allow checked file links to use a trusted local shell directory when OSC 7
-    provides no usable directory.
-  - Keep the Powerline flame paths compiling with Swift 6.2.
 
-  Shell integration, shortcut routing, cut, prompt history and command timing
-  remain in Shade, using SwiftTerm's public copied-state APIs and the narrow
+  Shell integration, local link resolution, shortcut routing, cut, prompt
+  history and command timing remain in Shade, using SwiftTerm's public APIs and the narrow
   fork commands above. The complete current and historical patch inventory is
   documented in
   [the fork-maintenance guide](https://github.com/tavvet/shade/blob/main/docs/swiftterm-fork-migration.md).
