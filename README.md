@@ -488,18 +488,21 @@ source "/Applications/Shade.app/Contents/Resources/integrations/shade.bash"
 source /Applications/Shade.app/Contents/Resources/integrations/shade.fish
 ```
 
-If `⌘⇧↑` / `⌘⇧↓` does nothing, the shell isn't emitting marks yet — quickly
-check by running `printf '\e]133;A\a'` a few times between commands and
-trying the shortcut. Note that the shortcuts only have a visible effect
-when there's scrollback to scroll into.
+If `⌘⇧↑` or `⌘⇧↓` does nothing, check that the terminal has enough output
+to scroll and that the shell is emitting marks. To add marks manually, run
+`printf '\e]133;A\a'` a few times between commands.
 
 Prompt navigation and output copying pause while a full-screen app uses the
-alternate buffer (for example, `vim` or `less`); returning to the shell retains
-the normal history. Changing the terminal's column count (window width, screen
-or font size) invalidates old mark coordinates because text reflows. Clearing
-previous output with `⌘K` also clears the recorded marks. New marks accumulate
-from subsequent prompts and commands; command timing and notifications continue
-across these operations.
+alternate buffer (for example, `vim` or `less`). Returning to the shell
+restores access to the normal history.
+
+Shade discards old marks when you clear previous output with `⌘K` or change
+the terminal's column count (for example, by resizing the window or changing
+the font size). When a command clears scrollback (`CSI 3 J`) or the
+scrollback limit drops, Shade resets marks only if lines were removed.
+This keeps old marks from pointing to unrelated output. Navigation and
+`⌘⇧O` use new marks as the shell emits them. Command timing and
+notifications continue across these changes.
 
 ---
 

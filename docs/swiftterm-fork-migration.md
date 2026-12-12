@@ -4,17 +4,19 @@
 
 Shade uses upstream `v1.99.6` (`2ac12e98beadedc67cd56e622285a38f369075b8`)
 with four approved patches. `Package.swift` and `Package.resolved` pin the
-published revision `1474acea5c4a29cd1d934fe6662820918feb4276` on
-`shade/update-1.99.6`, preserved by tag `shade-pin-2026-12-11`.
+fork's [revision `583ec88ae690e0b94c7109fed1914f493ff14716`](https://github.com/tavvet/SwiftTerm/commit/583ec88ae690e0b94c7109fed1914f493ff14716)
+on `main`.
 
-| Commit | Patch |
+| Commits | Patch |
 |---|---|
 | `4d4f843` | Atomic keyboard selection, including active rectangular selections and pending wrap |
 | `a76af32` | Local clear that preserves input and parser state |
-| `a4f0976` | Copied parser-time OSC geometry, generation and timestamps |
+| `a4f0976`, `583ec88a` | Copied parser-time OSC geometry and timestamps, with generation tracking for row number changes |
 | `1474ace` | Link cell-background tint |
 
-The previous pin was `99adeba7e11fb6d47da2cf181a1b06fc4e50176d` on
+Shade 0.1.29 pinned `1474acea5c4a29cd1d934fe6662820918feb4276` on
+`shade/update-1.99.6`, preserved by tag `shade-pin-2026-12-11`.
+The earlier v1.99.4 pin was `99adeba7e11fb6d47da2cf181a1b06fc4e50176d` on
 `shade/update-1.99.4-r3`. Both macOS view extensions now exclude Embedded
 builds, where SwiftTerm omits TerminalView. Upstream fixed the Powerline build
 in [#876](https://github.com/migueldeicaza/SwiftTerm/pull/876) and added a
@@ -38,6 +40,22 @@ foreground shell and reads its working directory on each click. Hover checks
 run separately and cannot authorize a click. Explicit OSC 8 targets never
 acquire a file URL from the fallback. SwiftTerm checks the resulting file,
 including symlinks, before Shade receives the approved URL.
+
+### OSC 133 marks and scrollback
+
+During normal scrolling, SwiftTerm keeps absolute row numbers stable. Shade
+drops marks as their rows leave the retained history.
+
+Erasing saved lines with `CSI 3 J` resets `linesTop` to zero. Shrinking
+the history with `changeScrollback(_:)` or `changeHistorySize(_:)` can
+remove rows without advancing `linesTop`. Both operations can renumber
+the remaining rows, so SwiftTerm increments `geometryGeneration` only
+when they actually remove lines.
+
+Shade's `TerminalPromptHistory` discards marks from earlier generations and
+ignores stale coordinates in delayed OSC events. It still uses the event
+timestamps to measure command duration. New marks support prompt navigation
+and copying output from subsequent commands.
 
 ## Patch inventory
 
@@ -119,13 +137,18 @@ delivery through a running app):
   `AppDelegateWiringTests.testCopyOutputShortcutUsesTheDelegatePasteboard`
 - [x] OSC 133 split across PTY chunks and multiple marks in one chunk —
   `TerminalOscObservationTests`
-- [x] OSC 133 rows remain correct after scrollback trimming —
+- [x] Normal scrolling drops only marks outside the retained history —
   `TerminalPromptHistoryTests.testMarksTrimmedOutOfScrollbackAreDroppedAndNotNavigated`
 - [x] detected file links follow the live shell across directory changes,
   exit and restart. Remote OSC 7, explicit relative OSC 8, unsafe files and
   stale confirmations stay blocked — `TrustedLinkDirectoryIntegrationTests`
 - [x] literal filenames take precedence over line and column suffixes —
   `TerminalLinkOpenerTests.testLocationSuffixAndLiteralFilenames`
+
+The fork's [`OscGeometryContextTests`](https://github.com/tavvet/SwiftTerm/blob/583ec88ae690e0b94c7109fed1914f493ff14716/Tests/SwiftTermTests/OscGeometryContextTests.swift)
+cover `CSI 3 J` and changes to the scrollback limit, both with and without
+line removal. Shade checks delayed events after a generation change in
+`TerminalPromptHistoryTests.testDelayedEventsKeepTimingButCannotRestoreCoordinatesAfterWidthRoundTrip`.
 
 These remain manual checks in a running application, because they judge what
 is drawn on screen:

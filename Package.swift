@@ -6,8 +6,8 @@ let package = Package(
     platforms: [.macOS(.v13)],
     dependencies: [
         // SwiftTerm v1.99.6 with Shade's four feature patches.
-        // Preserved by shade-pin-2026-12-11. See docs/swiftterm-fork-migration.md.
-        .package(url: "https://github.com/tavvet/SwiftTerm", revision: "1474acea5c4a29cd1d934fe6662820918feb4276"),
+        // Includes OSC geometry invalidation when scrollback is trimmed.
+        .package(url: "https://github.com/tavvet/SwiftTerm", revision: "583ec88ae690e0b94c7109fed1914f493ff14716"),
         .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.4.0"),
     ],
     targets: [

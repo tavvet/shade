@@ -15,6 +15,14 @@ All notable changes to Shade are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [0.1.30] — 2026-12-11
+
+### Fixed
+
+- Fix prompt navigation and copying the previous command's output after
+  clearing scrollback or reducing its size. Old prompt marks could point
+  to different lines after the terminal renumbered the remaining rows.
+
 ## [0.1.29] — 2026-12-11
 
 ### Changed
@@ -668,7 +676,8 @@ First public release.
 - Unit tests (`swift test`) for `KeyCodes`, `Preferences`, `GitInfo`,
   `ProcessCwd`, and `TabsObservable.formatLabel`.
 
-[Unreleased]: https://github.com/tavvet/shade/compare/v0.1.29...HEAD
+[Unreleased]: https://github.com/tavvet/shade/compare/v0.1.30...HEAD
+[0.1.30]: https://github.com/tavvet/shade/releases/tag/v0.1.30
 [0.1.29]: https://github.com/tavvet/shade/releases/tag/v0.1.29
 [0.1.28]: https://github.com/tavvet/shade/releases/tag/v0.1.28
 [0.1.27]: https://github.com/tavvet/shade/releases/tag/v0.1.27

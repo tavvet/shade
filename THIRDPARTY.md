@@ -11,9 +11,9 @@ permission notice.
 - **Repository:** https://github.com/migueldeicaza/SwiftTerm
 - **Distribution:** Swift Package Manager dependency on a
   [rebase-tracked fork](https://github.com/tavvet/SwiftTerm), based on upstream
-  `v1.99.6` and published on branch `shade/update-1.99.6`. Shade pins
-  revision `1474acea5c4a29cd1d934fe6662820918feb4276`, preserved by tag
-  `shade-pin-2026-12-11`. The fork carries four approved patches.
+  `v1.99.6`. Shade pins the fork at
+  [`583ec88ae690e0b94c7109fed1914f493ff14716`](https://github.com/tavvet/SwiftTerm/commit/583ec88ae690e0b94c7109fed1914f493ff14716).
+  The fork carries four approved patches.
 - **Modifications:**
   - Blend a configurable color into highlighted link cell backgrounds at 35%.
     Shade configures the underline separately through upstream `linkUnderlineColor`.
@@ -22,7 +22,8 @@ permission notice.
   - Added a local clear-previous-output command that preserves pending input,
     cursor position and parser state without sending bytes to the PTY.
   - Extended copied OSC events with parser-time geometry, buffer identity,
-    geometry generation and timestamps.
+    geometry generation and timestamps. SwiftTerm invalidates copied row
+    coordinates if a scrollback reset or a lower history limit removes lines.
 
   Shell integration, local link resolution, shortcut routing, cut, prompt
   history and command timing remain in Shade, using SwiftTerm's public APIs and the narrow
