@@ -13,4 +13,6 @@ next release.
 
 ## Supported versions
 
-Only the latest published GitHub Release is supported with security fixes.
+Shade is currently distributed as source only (see the README's Install
+section). Security fixes land on the `main` branch; build from the latest
+`main` to receive them. Older tags are not patched.

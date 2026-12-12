@@ -1,6 +1,9 @@
 # SwiftTerm 1.99.3 candidate
 
-Status: prepared for review and manual acceptance. Not merged or released.
+Status: historical. Merged into `main` through tavvet/shade#2 and not part of a
+tagged release; superseded by the v1.99.4 and v1.99.6 updates. The current pin
+and patch inventory are in [SwiftTerm fork maintenance](swiftterm-fork-migration.md).
+The branch names, pins and acceptance steps below record the review at the time.
 
 ## Revisions and scope
 

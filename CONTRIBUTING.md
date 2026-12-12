@@ -35,13 +35,15 @@ obvious fixes can skip straight to the implementation step.
    risks. The [ROADMAP](ROADMAP.md) tags items S / M / L; M and L are worth a
    plan, S usually isn't.
 2. **Implement.** Work on a feature branch, one logical change per commit. Keep
-   `swift test` and `swift build -c release` green as you go.
+   `swift test --build-system native` and
+   `swift test --build-system native -c release` green as you go.
 3. **Review & fix.** Re-read the diff critically before merging — correctness
    first, then simplification. Give extra scrutiny to anything touching the PTY,
    concurrency (`@MainActor` boundaries), or AppKit lifecycle, then apply the
    fixes.
-4. **Verify.** Run the automated checks (`swift test` plus `make test-build`, both
-   enforced by CI) and exercise the new behavior in a real `Shade.app` — focused
+4. **Verify.** Run the automated checks (debug and release
+   `swift test --build-system native` plus `make test-build`, all enforced by
+   CI) and exercise the new behavior in a real `Shade.app` — focused
    view tests do not replace end-to-end keyboard, mouse and focus checks.
 5. **Update docs.** Keep documentation in step with the change: the
    [README](README.md) (feature list, Architecture tree, shortcut tables),
@@ -53,8 +55,10 @@ obvious fixes can skip straight to the implementation step.
 
 ## Before you open a PR
 
-- `swift test` passes (CI runs this on every push).
-- `swift build -c release` passes cleanly (no warnings introduced).
+- `swift test --build-system native` passes (CI runs this on every push).
+- `swift test --build-system native -c release` passes, and the release build
+  introduces no new warnings. CI runs both configurations with the native
+  SwiftPM build system, as `make` does.
 - `make test-build` produces and verifies a signed, self-contained `Shade.app`.
 - New behavior is exercised manually — describe what you tested in the PR
   description (we don't have an end-to-end UI test suite yet).
@@ -65,13 +69,17 @@ obvious fixes can skip straight to the implementation step.
 
 1. Move the accumulated `[Unreleased]` notes into a dated version section and
    update the comparison links at the bottom of `CHANGELOG.md`.
-2. Run `swift test` and `make test-build`, then manually exercise the built
+2. Run debug and release `swift test --build-system native` and
+   `make test-build`, then manually exercise the built
    `build/Shade.app`.
 3. Commit the release state, tag it as `vX.Y.Z`, and push both `main` and the
    tag. The tag workflow builds `Shade.dmg` and creates a **draft** GitHub
    Release; it does not publish the release automatically.
-4. Inspect the draft and its attached DMG, then publish it manually. Confirm
-   that `/releases/latest` resolves to the new version.
+4. Inspect the draft and its attached DMG. Until Developer ID signing and
+   notarization are configured, keep the draft unpublished: the README
+   documents source builds as the only installation method. Once signing is
+   resolved, publish the draft manually, confirm that `/releases/latest`
+   resolves to the new version and restore download instructions in the README.
 
 ## Coding style
 

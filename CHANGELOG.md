@@ -4,6 +4,15 @@ All notable changes to Shade are documented in this file. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Current limitations
+
+- No prebuilt download: Shade must be built from source. Developer ID release
+  signing and notarization are not configured yet, and local builds are
+  ad-hoc signed.
+- No window splits, scrollback search, or session save/restore yet, so custom
+  tab names do not survive a restart.
+- macOS 13 is the minimum supported version.
+
 ## [Unreleased]
 
 ### Changed
@@ -203,16 +212,6 @@ All notable changes to Shade are documented in this file. Format follows
 - Split the saved-connections Settings page into focused composition,
   testable interaction state, reusable UI components and shared destination
   formatting without changing its behavior.
-
-## Current limitations
-
-- Published bundles are ad-hoc signed; on first launch macOS Gatekeeper
-  requires the user to clear the quarantine attribute or use the right-click →
-  Open flow. Developer ID release signing and notarization are not configured
-  yet.
-- No window splits, scrollback search, or session save/restore yet, so custom
-  tab names do not survive a restart.
-- macOS 13 is the minimum supported version.
 
 ## [0.1.20] — 2026-08-18
 

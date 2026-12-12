@@ -100,9 +100,9 @@ The complete run executed 1,659 tests and reported three failures:
   progress-bar visibility expectations fail under the full parallel workload.
   All nine progress-timeout tests pass in the focused rerun.
 
-Logs: `/private/tmp/shade-swiftterm-upstream-baseline.log` and
-`/private/tmp/shade-swiftterm-upstream-focused.log`. These are pre-existing
-upstream/local-environment results, before any migration or fork edits.
+The run logs were kept locally and are not part of the repository. These are
+pre-existing upstream/local-environment results, before any migration or fork
+edits.
 
 ## Implementation verification
 
@@ -117,9 +117,9 @@ The fork contains four approved feature commits on `v1.99.1` and their review fi
 | `850f646` | Mark tinted link backgrounds for actual renderer fills and test flag removal |
 
 The full candidate revision is
-`850f6469329bada193981efa8a7e6ccd3920792e`. It is preserved in the local
-`/Volumes/fury/projects/SwiftTerm` repository on `shade/update-1.99.1` and by
-the annotated tag `shade-pin-2026-10-23-r2`; both were atomically pushed to origin.
+`850f6469329bada193981efa8a7e6ccd3920792e`. It is preserved in the
+[fork](https://github.com/tavvet/SwiftTerm) on `shade/update-1.99.1` and by
+the annotated tag `shade-pin-2026-10-23-r2`; both were pushed atomically to the fork.
 The original `shade-pin-2026-10-23` tag is preserved unchanged.
 Its existing `main` is unchanged.
 
@@ -139,9 +139,6 @@ Its existing `main` is unchanged.
 The initial checks used a local editable dependency in a separate scratch
 directory. The final manifest and lockfile use the published SHA, and final
 checks run from a new standard `.build` directory without editable overrides.
-The previous build cache was preserved under
-`build/swiftpm-cache-before-update-20261023` because its git alternates still
-pointed to the repository's former filesystem location.
 
 ## Review corrections
 

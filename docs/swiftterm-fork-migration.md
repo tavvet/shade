@@ -93,8 +93,9 @@ dependency can hide a broken pin.
 
 ## Verification checklist
 
-For each pin update, run the complete SwiftTerm suite, Shade's `swift test`
-and `swift test -c release` from a fresh checkout of the published pin, and
+For each pin update, run the complete SwiftTerm suite, Shade's
+`swift test --build-system native` and `swift test --build-system native -c release`
+from a fresh checkout of the published pin, and
 `make test-build` for the release bundle, signature, resources and packaging
 fixtures. The Kitty `Ctrl+/` test failed with the RussianWin input source on
 both the `v1.99.4` baseline and the previous fork. A passing run on another

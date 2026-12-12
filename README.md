@@ -568,7 +568,7 @@ Sources/Shade/
 ├── ShadeApp.swift           @main + AppDelegate lifecycle coordination
 ├── ApplicationMenuController.swift  Main menu + menu-bar status item
 ├── ClickEvent.swift         Click-count checks for SwiftUI mouse handlers
-├── AboutWindow.swift        About window — version, links, donation addresses
+├── AboutWindow.swift        About window — version, repository/license/acknowledgement links
 ├── BranchBadge.swift        Floating git branch + status pill (SwiftUI)
 ├── BundleVerification.swift  Non-interactive packaged-resource smoke check
 ├── CommandNotifier.swift    Command-finished notifications (OSC 133 C→D timing)
