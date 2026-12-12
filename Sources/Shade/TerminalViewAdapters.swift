@@ -78,8 +78,8 @@ final class ActivityTerminalView: LocalProcessTerminalView {
         case click(String), hover(String)
     }
     private var detectedLink: DetectedLink?
-    private var hover: (link: String, directory: String?)?
-    private var hoverTask: Task<Void, Never>?
+    private var hoverLookup: (link: String, task: Task<Void, Never>)?
+    private var hoverRefresh: (link: String, directory: String)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -129,6 +129,10 @@ final class ActivityTerminalView: LocalProcessTerminalView {
     }
 
     override func pointerShowsHand(overLink link: String, isExplicit: Bool) -> Bool {
+        if let lookup = hoverLookup, isExplicit || lookup.link != link {
+            lookup.task.cancel()
+            hoverLookup = nil
+        }
         let previous = detectedLink
         detectedLink = isExplicit ? nil : .hover(link)
         defer { detectedLink = previous }
@@ -158,30 +162,35 @@ final class ActivityTerminalView: LocalProcessTerminalView {
         TrustedLinkDirectory.read(state: linkShellState)
     }
 
-    // Inspect the process tree off the pointer event path. A cached result
-    // only affects the cursor. A click always checks the live shell again.
+    // SwiftTerm caches the pointer decision until the pointer leaves the
+    // link. Each new resolver call starts a fresh lookup, even for the same
+    // text after a silent cd. Only the synchronous refresh uses its result.
     private func hoverDirectory(for link: String) -> String? {
-        if hover?.link == link { return hover?.directory }
-        hoverTask?.cancel()
-        hover = (link, nil)
+        if let refresh = hoverRefresh, refresh.link == link { return refresh.directory }
+        hoverLookup?.task.cancel()
         guard let before = linkShellState() else { return nil }
-        hoverTask = Task { [weak self] in
+        let task = Task { [weak self] in
+            guard !Task.isCancelled else { return }
             let directory = await Task.detached {
                 TrustedLinkDirectory.read(state: { before })
             }.value
             guard !Task.isCancelled, let self, linkShellState() == before,
                   let directory else { return }
-            hover = (link, directory)
+            hoverRefresh = (link, directory)
+            defer { hoverRefresh = nil }
             invalidateLocalLinkResolution()
+            // Without a window SwiftTerm invalidates the decision but cannot
+            // refresh it from a pointer location. Recompute the direct query.
+            if window == nil { _ = pointerShowsHand(overLink: link, isExplicit: false) }
         }
+        hoverLookup = (link, task)
         return nil
     }
 
     func clearLinkHover() {
-        guard hover != nil else { return }
-        hoverTask?.cancel()
-        hoverTask = nil
-        hover = nil
+        guard let lookup = hoverLookup else { return }
+        lookup.task.cancel()
+        hoverLookup = nil
         invalidateLocalLinkResolution()
     }
 

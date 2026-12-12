@@ -60,4 +60,15 @@ final class TerminalLinkOpenerTests: XCTestCase {
             XCTAssertNil(TerminalLinkOpener.localFile("~/notes.txt", in: directory) { _ in true })
         }
     }
+
+    func testUnsafeDirectoryIsRejectedBeforeCheckingAnyFile() {
+        for directory in ["/tmp/new\nline", "/tmp/code\u{200B}base", "/tmp/dir\u{202E}name"] {
+            for link in ["note.txt", "/tmp/note.txt", "~/note.txt"] {
+                XCTAssertNil(TerminalLinkOpener.localFile(link, in: directory) { _ in
+                    XCTFail("Untrusted directory must not reach the filesystem")
+                    return false
+                })
+            }
+        }
+    }
 }

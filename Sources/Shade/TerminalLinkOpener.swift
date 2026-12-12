@@ -12,7 +12,7 @@ enum TerminalLinkOpener {
         _ link: String, in directory: String,
         fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
     ) -> URL? {
-        guard directory.hasPrefix("/"), !directory.utf8.contains(0), !link.isEmpty else { return nil }
+        guard TrustedLinkDirectory.isValidPath(directory), !link.isEmpty else { return nil }
         let expanded = (link as NSString).expandingTildeInPath
         let path = expanded.hasPrefix("/") ? expanded : (directory as NSString).appendingPathComponent(expanded)
         // Match SwiftTerm's OSC 7 behavior. A literal filename ending in

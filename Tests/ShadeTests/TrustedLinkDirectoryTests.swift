@@ -34,6 +34,18 @@ final class TrustedLinkDirectoryTests: XCTestCase {
         }
     }
 
+    func testShellDirectoryUsesSwiftTermsCharacterPolicyBeforeURLConversion() {
+        let samples = ["\n", "\t", "\u{7f}", "\u{9f}", "\u{61c}", "\u{200b}", "\u{200f}",
+                       "\u{2028}", "\u{2029}", "\u{202e}", "\u{2066}", "\u{2069}", "\u{feff}",
+                       " ", "é", "каталог", "日本語"]
+        for sample in samples {
+            let path = "/tmp/one" + sample + "two"
+            let directory = TrustedLinkDirectory.read(state: { local }, inspect: { _ in shell }, cwd: { _ in path })
+            XCTAssertEqual(directory, UntrustedTerminalLink.containsUnsafeCharacters(path) ? nil : path,
+                           sample.debugDescription)
+        }
+    }
+
     func testExitAndRestartNeverReuseOldDirectory() {
         var state = local
         let read = { TrustedLinkDirectory.read(state: { state }, inspect: { _ in self.shell }, cwd: { _ in "/old" }) }
@@ -137,6 +149,42 @@ final class TrustedLinkDirectoryTests: XCTestCase {
 
 @MainActor
 final class TrustedLinkDirectoryIntegrationTests: XCTestCase {
+    func testHoverRechecksTheSamePathAfterSilentDirectoryChanges() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let first = root.appendingPathComponent("first")
+        let second = root.appendingPathComponent("second")
+        try FileManager.default.createDirectory(at: first, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
+        try Data("text".utf8).write(to: first.appendingPathComponent("note.txt"))
+
+        let controller = TerminalProcessController(shellPath: "/bin/sh")
+        let view = try XCTUnwrap(controller.view as? ActivityTerminalView)
+        // The shell changes directory on each input line without producing
+        // any output that would independently invalidate the hover.
+        let script = "stty -echo && cd first && read a && cd ../second && read b && cd ../first && read c"
+        view.onData = { XCTFail("Expected a silent shell") }
+        view.startProcess(executable: "/bin/sh", args: ["-c", script],
+                          environment: ["PATH=/usr/bin:/bin", "HOME=\(root.path)", "TERM=xterm-256color"],
+                          currentDirectory: root.path)
+        defer { view.process.terminate() }
+        let cwd = { view.trustedLinkDirectory().map { URL(fileURLWithPath: $0).lastPathComponent } }
+        let hand = { view.pointerShowsHand(overLink: "note.txt", isExplicit: false) }
+        waitForCondition { cwd() == "first" }
+        waitForCondition { hand() }
+
+        XCTAssertTrue(view.pointerShowsHand(overLink: "https://example.test", isExplicit: false))
+        controller.sendUserInput([0x0a])
+        waitForCondition { cwd() == "second" }
+        XCTAssertFalse(hand())
+
+        // Moving onto empty space ends the hover without visiting another link.
+        _ = view.pointerCursor(at: NSPoint(x: -1, y: -1), modifiers: [])
+        controller.sendUserInput([0x0a])
+        waitForCondition { cwd() == "first" }
+        waitForCondition { hand() }
+    }
+
     func testDeferredApprovalOnlyReachesTheCurrentDelegate() {
         let controller = TerminalProcessController()
         let view = controller.view
