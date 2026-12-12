@@ -78,7 +78,7 @@ final class ActivityTerminalView: LocalProcessTerminalView {
         case click(String), hover(String)
     }
     private var detectedLink: DetectedLink?
-    private var hoverLookup: (link: String, task: Task<Void, Never>)?
+    private var hoverLookup: (link: String, task: Task<Void, Never>?)?
     private var hoverRefresh: (link: String, directory: String)?
 
     override init(frame: CGRect) {
@@ -130,7 +130,7 @@ final class ActivityTerminalView: LocalProcessTerminalView {
 
     override func pointerShowsHand(overLink link: String, isExplicit: Bool) -> Bool {
         if let lookup = hoverLookup, isExplicit || lookup.link != link {
-            lookup.task.cancel()
+            lookup.task?.cancel()
             hoverLookup = nil
         }
         let previous = detectedLink
@@ -167,9 +167,13 @@ final class ActivityTerminalView: LocalProcessTerminalView {
     // text after a silent cd. Only the synchronous refresh uses its result.
     private func hoverDirectory(for link: String) -> String? {
         if let refresh = hoverRefresh, refresh.link == link { return refresh.directory }
-        hoverLookup?.task.cancel()
+        hoverLookup?.task?.cancel()
+        hoverLookup = (link, nil)
+        // A detached view has no AppKit pointer to refresh. Answer a direct
+        // query now, so a delayed result cannot recreate a hover that ended.
+        guard window != nil else { return trustedLinkDirectory() }
         guard let before = linkShellState() else { return nil }
-        let task = Task { [weak self] in
+        hoverLookup?.task = Task { [weak self] in
             guard !Task.isCancelled else { return }
             let directory = await Task.detached {
                 TrustedLinkDirectory.read(state: { before })
@@ -179,17 +183,13 @@ final class ActivityTerminalView: LocalProcessTerminalView {
             hoverRefresh = (link, directory)
             defer { hoverRefresh = nil }
             invalidateLocalLinkResolution()
-            // Without a window SwiftTerm invalidates the decision but cannot
-            // refresh it from a pointer location. Recompute the direct query.
-            if window == nil { _ = pointerShowsHand(overLink: link, isExplicit: false) }
         }
-        hoverLookup = (link, task)
         return nil
     }
 
     func clearLinkHover() {
         guard let lookup = hoverLookup else { return }
-        lookup.task.cancel()
+        lookup.task?.cancel()
         hoverLookup = nil
         invalidateLocalLinkResolution()
     }
@@ -206,6 +206,7 @@ final class ActivityTerminalView: LocalProcessTerminalView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        clearLinkHover()
         registerForDraggedTypes([.fileURL])
     }
 

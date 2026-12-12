@@ -150,6 +150,14 @@ final class TrustedLinkDirectoryTests: XCTestCase {
 @MainActor
 final class TrustedLinkDirectoryIntegrationTests: XCTestCase {
     func testHoverRechecksTheSamePathAfterSilentDirectoryChanges() throws {
+        try checkSilentDirectoryChanges(inWindow: false)
+    }
+
+    func testWindowRefreshesOnlyTheLinkStillUnderThePointer() throws {
+        try checkSilentDirectoryChanges(inWindow: true)
+    }
+
+    private func checkSilentDirectoryChanges(inWindow: Bool) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let first = root.appendingPathComponent("first")
         let second = root.appendingPathComponent("second")
@@ -167,22 +175,63 @@ final class TrustedLinkDirectoryIntegrationTests: XCTestCase {
         view.startProcess(executable: "/bin/sh", args: ["-c", script],
                           environment: ["PATH=/usr/bin:/bin", "HOME=\(root.path)", "TERM=xterm-256color"],
                           currentDirectory: root.path)
-        defer { view.process.terminate() }
+        defer {
+            view.process.terminate()
+            withExtendedLifetime(controller) {}
+        }
         let cwd = { view.trustedLinkDirectory().map { URL(fileURLWithPath: $0).lastPathComponent } }
-        let hand = { view.pointerShowsHand(overLink: "note.txt", isExplicit: false) }
+        let hand = { view.pointerShowsHand(overLink: "./note.txt", isExplicit: false) }
         waitForCondition { cwd() == "first" }
-        waitForCondition { hand() }
+
+        var window: NSWindow?
+        let previousCursor = NSCursor.current
+        defer {
+            window?.orderOut(nil)
+            if inWindow { previousCursor.set() }
+        }
+        if inWindow {
+            // Supply a real hover location for SwiftTerm's synchronous
+            // refresh without relying on the user's mouse or modifiers.
+            let frame = NSRect(x: 0, y: 0, width: 500, height: 200)
+            let host = NSWindow(contentRect: frame.offsetBy(dx: -30000, dy: -30000),
+                                styleMask: .borderless, backing: .buffered, defer: false)
+            window = host
+            host.contentView = NSView(frame: frame)
+            view.frame = frame
+            view.translatesAutoresizingMaskIntoConstraints = true
+            host.contentView?.addSubview(view)
+            view.heldModifierFlags = { .command }
+            host.orderFrontRegardless()
+            view.feed(text: "./note.txt      ")
+            let cell = try XCTUnwrap(view.cellDimension)
+            let point = view.convert(NSPoint(x: cell.width * 4, y: frame.maxY - cell.height / 2), to: nil)
+            view.pointerLocationInTopmostWindow = { _ in point }
+            view.refreshPointer()
+            waitForCondition { hand() }
+        } else {
+            // A detached view has no pointer location for a deferred refresh.
+            XCTAssertNil(view.window)
+            XCTAssertTrue(hand())
+        }
 
         XCTAssertTrue(view.pointerShowsHand(overLink: "https://example.test", isExplicit: false))
         controller.sendUserInput([0x0a])
         waitForCondition { cwd() == "second" }
         XCTAssertFalse(hand())
 
-        // Moving onto empty space ends the hover without visiting another link.
+        // Keep the simulated pointer off the link while the shell moves.
+        // A pending refresh must see that the pointer already left.
+        let overLink = view.pointerLocationInTopmostWindow
+        view.pointerLocationInTopmostWindow = { _ in nil }
         _ = view.pointerCursor(at: NSPoint(x: -1, y: -1), modifiers: [])
         controller.sendUserInput([0x0a])
         waitForCondition { cwd() == "first" }
-        waitForCondition { hand() }
+        view.pointerLocationInTopmostWindow = overLink
+        if inWindow {
+            waitForCondition { hand() }
+        } else {
+            XCTAssertTrue(hand())
+        }
     }
 
     func testDeferredApprovalOnlyReachesTheCurrentDelegate() {
