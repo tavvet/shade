@@ -53,6 +53,8 @@ ICON_SPECS := \
 
 # Resolve the native build graph before reading dependency sources for the
 # Command Line Tools overlay. This also honors custom SwiftPM scratch paths.
+# SwiftPM can reuse the manifest written by that planning run, which lacks the
+# overlay flags, so remove it and let the overlay build plan its own.
 build: $(ICON_OUT)
 	@echo "→ swift build -c $(CONFIG)"
 	@set -eu; \
@@ -62,6 +64,10 @@ build: $(ICON_OUT)
 	case "$${DEVELOPER_PATH}" in \
 	    */CommandLineTools) \
 	        swift build $(SWIFT_BUILD_FLAGS) -c $(CONFIG) --print-manifest-job-graph >/dev/null; \
+	        SCRATCH_PATH="$$(dirname "$$(dirname "$${BIN_PATH}")")"; \
+	        if [ -f "$${SCRATCH_PATH}/workspace-state.json" ]; then \
+	            rm -f "$${SCRATCH_PATH}/$(CONFIG).yaml"; \
+	        fi; \
 	        OVERLAY_MODE=--command-line-tools ;; \
 	esac; \
 	OVERLAY="$$(swift scripts/prepare-build-overlay.swift "$${BIN_PATH}" build/overlays $${OVERLAY_MODE})"; \
