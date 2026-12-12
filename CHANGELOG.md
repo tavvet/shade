@@ -15,6 +15,8 @@ All notable changes to Shade are documented in this file. Format follows
 
 ## [Unreleased]
 
+## [0.1.29] — 2026-12-11
+
 ### Changed
 
 - Update SwiftTerm to v1.99.6 for PTY, text input, terminal mode and reflow
@@ -666,7 +668,8 @@ First public release.
 - Unit tests (`swift test`) for `KeyCodes`, `Preferences`, `GitInfo`,
   `ProcessCwd`, and `TabsObservable.formatLabel`.
 
-[Unreleased]: https://github.com/tavvet/shade/compare/v0.1.28...HEAD
+[Unreleased]: https://github.com/tavvet/shade/compare/v0.1.29...HEAD
+[0.1.29]: https://github.com/tavvet/shade/releases/tag/v0.1.29
 [0.1.28]: https://github.com/tavvet/shade/releases/tag/v0.1.28
 [0.1.27]: https://github.com/tavvet/shade/releases/tag/v0.1.27
 [0.1.26]: https://github.com/tavvet/shade/releases/tag/v0.1.26
