@@ -21,6 +21,11 @@ All notable changes to Shade are documented in this file. Format follows
   fixes. Shade now uses SwiftTerm's public link resolver to find relative files
   in the local shell directory and reveal checked targets in Finder.
 
+### Removed
+
+- Remove the Support link from the About window and the repository's Sponsor
+  button. Both pointed to the README's Support section, which no longer exists.
+
 ## [0.1.28] — 2026-10-29
 
 ### Added

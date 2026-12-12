@@ -5,7 +5,6 @@ struct AboutView: View {
     static let repositoryURL    = URL(string: "https://github.com/tavvet/shade")!
     static let licenseURL       = URL(string: "https://github.com/tavvet/shade/blob/main/LICENSE")!
     static let thirdpartyURL    = URL(string: "https://github.com/tavvet/shade/blob/main/THIRDPARTY.md")!
-    static let supportURL       = URL(string: "https://github.com/tavvet/shade#support")!
 
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
@@ -36,7 +35,6 @@ struct AboutView: View {
                 Link("Repository",       destination: Self.repositoryURL)
                 Link("License",          destination: Self.licenseURL)
                 Link("Acknowledgements", destination: Self.thirdpartyURL)
-                Link("Support",          destination: Self.supportURL)
             }
             .font(.callout)
 
